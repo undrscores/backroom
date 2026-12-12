@@ -86,6 +86,9 @@ how the UI asks the engine for data.
 - **Solved (transfer and wage):** they live in the `CLUB_FINANCE` object itself, int32 GBP: **+0x7C4 transfer budget**,
   **+0x808 wage budget per week**, +0x814 wages being spent per week. Confirmed by live edit. FM's Finances overview
   shows the *spare* wage budget (budget minus spend); the Adjust Budgets screen shows the full figure.
+- **Board's max allowance for contract offers = spare wage budget** (budget +0x808 minus spend +0x814). It is not a separate
+  stored value: with a €150 cap on a staff offer, raising the wage budget raised the cap (confirmed in game). The editor's
+  `WageRoom` sets budget = spend + room.
 - The Adjust Budgets slider jumped once during testing; the user reports it is fine as long as the scouting budget is
   not touched, and the editor never writes it. If it recurs: +0x850 and +0x858 record what was moved this season.
 - How they were found: `narrow <file> --value 2270` records every address near the number on screen. Move the

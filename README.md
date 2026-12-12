@@ -40,6 +40,7 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Bonuses, release clause, squad status | Fields are visible in `db::FULL_CONTRACT` (`+0x24`…`+0x60`) but not named yet | 🔜 |
 | Clubs | Clubs tab: search all clubs, see and edit the **overall balance** in the club's own currency (+1M / +10M / +100M / clear debt, exact revert). Confirmed in game | ✅ |
 | Transfer and wage budgets | Clubs tab: see and edit the **transfer budget** and **weekly wage budget**, with the current wage spend. Confirmed in game | ✅ |
+| Wage room (board allowance) | Clubs tab and mass edit: the spare weekly wage budget, which is also the most FM lets you offer a player or staff member in a contract negotiation. Setting it moves the wage budget to current wages plus that amount. Confirmed in game by raising the wage budget | ✅ |
 | Scouting budget | Deliberately left alone | — |
 | Injuries | The player editor shows each current injury with a **Heal** button that cuts it to a few days; FM clears it as days pass | ✅ |
 | Fitness and match sharpness | Edit both in the player editor (0-10000) or with mass edit. Confirmed in game | ✅ |

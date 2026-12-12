@@ -101,6 +101,16 @@ public sealed class ClubView
     /// <summary>What the club currently pays in wages per week.</summary>
     public long WageSpend => (long)Math.Round(_memory.Read<int>(_finance + _layout.ClubFinance["wageSpend"]) * Currency.Rate);
 
+    /// <summary>
+    /// The wage budget left after current wages. This is the board's allowance for new contracts: FM caps the wage you
+    /// can offer a player or staff member at this amount. Setting it moves the wage budget to spend + room.
+    /// </summary>
+    public long WageRoom
+    {
+        get => WageBudget - WageSpend;
+        set => WageBudget = WageSpend + Math.Max(0, value);
+    }
+
     private int ToBase(long shown, int minimum) => (int)Math.Clamp(Math.Round(shown / Currency.Rate), minimum, int.MaxValue);
 
     public override string ToString() => Name;

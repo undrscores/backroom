@@ -29,10 +29,12 @@ public sealed partial class ClubEditorViewModel : ObservableObject
 
     [ObservableProperty] private string _transferBudget = "";
     [ObservableProperty] private string _wageBudget = "";
+    [ObservableProperty] private string _wageRoom = "";
 
     public string WageNote =>
-        $"Wages now: {Symbol}{_club.WageSpend:N0} a week, leaving {Symbol}{_club.WageBudget - _club.WageSpend:N0} spare. " +
-        "FM's Finances overview shows the spare amount; Adjust Budgets shows the whole budget.";
+        $"Wages now: {Symbol}{_club.WageSpend:N0} a week, leaving {Symbol}{_club.WageRoom:N0} spare. " +
+        "FM's Finances overview shows the spare amount; Adjust Budgets shows the whole budget. " +
+        "The spare amount is also the most you can offer in a contract negotiation.";
 
     public ClubEditorViewModel(ClubView club, OriginalStore originals, Action<string> status)
     {
@@ -56,6 +58,7 @@ public sealed partial class ClubEditorViewModel : ObservableObject
             Balance = _club.Balance.ToString("N0", CultureInfo.InvariantCulture);
             TransferBudget = _club.TransferBudget.ToString("N0", CultureInfo.InvariantCulture);
             WageBudget = _club.WageBudget.ToString("N0", CultureInfo.InvariantCulture);
+            WageRoom = _club.WageRoom.ToString("N0", CultureInfo.InvariantCulture);
             foreach (var n in Numbers) n.Refresh();
             foreach (var f in Facilities) f.Refresh();
             OnPropertyChanged(nameof(Note));
@@ -74,6 +77,8 @@ public sealed partial class ClubEditorViewModel : ObservableObject
     partial void OnBalanceChanged(string value) => Write(value, v => _club.Balance = v);
     partial void OnTransferBudgetChanged(string value) => Write(value, v => _club.TransferBudget = v);
     partial void OnWageBudgetChanged(string value) => Write(value, v => _club.WageBudget = v);
+
+    partial void OnWageRoomChanged(string value) => Write(value, v => _club.WageRoom = v);
 
     private void Write(string value, Action<long> set)
     {
