@@ -40,6 +40,7 @@ public sealed partial class MainViewModel
         _searchText = Get("search");
         _position = Get("position", AnyPosition);
         PositionOptions = _position == AnyPosition ? [AnyPosition] : [AnyPosition, _position];
+        _gender = GenderOptions.Contains(Get("gender")) ? Get("gender") : AnyGender;
         _minAge = Get("minAge");
         _maxAge = Get("maxAge");
         _minCa = Get("minCa");
@@ -63,7 +64,7 @@ public sealed partial class MainViewModel
         Settings.AutoAttach = AutoAttach;
         Settings.Filters = new()
         {
-            ["search"] = SearchText, ["position"] = Position ?? AnyPosition, ["minAge"] = MinAge, ["maxAge"] = MaxAge,
+            ["search"] = SearchText, ["position"] = Position ?? AnyPosition, ["gender"] = Gender ?? AnyGender, ["minAge"] = MinAge, ["maxAge"] = MaxAge,
             ["minCa"] = MinCa, ["minPa"] = MinPa, ["expiresBy"] = ExpiresBy, ["role"] = SelectedRole ?? BestRoleOption,
             ["minRole"] = MinRole, ["requireFit"] = RequireFit ? "true" : "false",
             ["onlyMyClub"] = OnlyMyClub ? "true" : "false", ["shortlistOnly"] = ShortlistOnly ? "true" : "false",

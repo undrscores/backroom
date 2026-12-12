@@ -137,6 +137,15 @@ how the UI asks the engine for data.
   other objects rank in its order, so it is probably calculated. Untested idea: the women's team may inherit both tiles
   from the men's parent club.
 
+### Gender (found)
+- One bit, **0x10, of the byte at person part +0x19**: player **+0x2A1**, staff **+0x119**. Set = woman, clear = man (the other
+  bits are unrelated flags: 0x00/0x02/0x40/0x42 are men, 0x10/0x12/0x50/0x52 are women). Not a whole byte: other bytes
+  looked promising (player +0x292 is 0 for women only, but many women hold 1 or 2) until the split was done bitwise.
+- Method: scanner `splitby --a "women..." --b "men..."` lists bytes and bits that are the same for everyone in each group
+  and differ between them. Fourteen of each, mixing famous players with ordinary ones, left exactly this bit in the person
+  part. `histo --of players --offset 0x2A1 --examples 10` shows the names behind each value (checked by eye over 83k players).
+- Used for the Sex column and the Gender filter. Clubs have no gender flag yet (men's and women's clubs are separate objects).
+
 ### Affiliates (partly traced, not editable)
 - Link records hang off **club +0x118 -> array**. Each record (~0x30 bytes) holds two club pointers: for Jitex BK's
   IK Zenith link `[Jitex][Zenith]`, and for Real Madrid `[Real Madrid][Jitex]` (order differs; direction/type

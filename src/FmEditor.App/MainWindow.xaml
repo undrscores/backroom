@@ -463,7 +463,14 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="4" Width="104" Margin="6,0,0,0"
+                                    Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
+                            <TextBlock Style="{StaticResource Label}" Text="Gender"/>
+                            <ComboBox ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding Gender}" Height="28"
+                                      ToolTip="Men's and women's football share one database. Pick Women to hide the men."/>
+                        </StackPanel>
                         <StackPanel Margin="0,0,6,0">
                             <TextBlock Style="{StaticResource Label}" Text="{Binding SearchLabel}"/>
                             <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" ToolTip="Ctrl+F jumps here, Esc clears every filter"/>
@@ -579,6 +586,7 @@
                                 <DataGridTextColumn Header="★" Binding="{Binding Mark.Star}" Width="28" SortMemberPath="Mark.Star"/>
                                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/>
                                 <DataGridTextColumn Header="Age" Binding="{Binding Age}" Width="42"/>
+                                <DataGridTextColumn Header="Sex" Binding="{Binding Sex}" Width="38"/>
                                 <DataGridTextColumn Header="Club" Binding="{Binding Club}" Width="1.6*"/>
                                 <DataGridTextColumn Header="Pos" Binding="{Binding Positions}" Width="*"/>
                                 <DataGridTextColumn Header="CA" Binding="{Binding CA}" Width="42"/>
@@ -595,6 +603,7 @@
                                 <DataGridTextColumn Header="★" Binding="{Binding Mark.Star}" Width="28" SortMemberPath="Mark.Star"/>
                                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/>
                                 <DataGridTextColumn Header="Age" Binding="{Binding Age}" Width="42"/>
+                                <DataGridTextColumn Header="Sex" Binding="{Binding Sex}" Width="38"/>
                                 <DataGridTextColumn Header="Nation" Binding="{Binding Nation}" Width="*"/>
                                 <DataGridTextColumn Header="Club" Binding="{Binding Club}" Width="1.6*"/>
                                 <DataGridTextColumn Header="ID" Binding="{Binding PersonId}" Width="70"/>

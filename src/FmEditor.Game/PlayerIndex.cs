@@ -27,6 +27,8 @@ public sealed record PlayerSummary(
     /// <summary>When the contract was signed; used to estimate the in-game date.</summary>
     public DateOnly? ContractSigned { get; init; }
 
+    public bool IsFemale { get; init; }
+
     public int? AgeOn(DateOnly date)
     {
         if (DateOfBirth is not { } dob) return null;
@@ -124,6 +126,7 @@ public static class PlayerIndex
                 WageBase = wage,
                 ContractExpiry = expiry,
                 ContractSigned = signed,
+                IsFemale = Gender.IsFemale(buf[p["genderFlags"]]),
             };
             return buf;
         }, _ => { });

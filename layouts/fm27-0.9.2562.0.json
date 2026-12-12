@@ -38,13 +38,15 @@
       "injuries": "0xF8",
       "matchSharpness": "0x258",
       "condition": "0x25C",
-      "happiness": "0x26C"
+      "happiness": "0x26C",
+      "genderFlags": "0x2A1"
     }
   },
 
   "staff": {
     "notes": "Non-players. 0x240 bytes, no own RTTI at +0; found via the embedded NON_PLAYING_DATA. Person part at +0x100 mirrors the player's at +0x288.",
     "size": "0x240",
+    "notes2": "genderFlags (+0x119, person part +0x19, same as player +0x2A1): bit 0x10 set = woman, clear = man. Found by splitting known women from known men (scanner splitby) and checked on 83k players.",
     "fields": {
       "nonPlayingData": "0x8",
       "personId": "0x108",
@@ -56,7 +58,8 @@
       "contract": "0x1A8",
       "currentReputation": "0xD4",
       "homeReputation": "0xD6",
-      "worldReputation": "0xD8"
+      "worldReputation": "0xD8",
+      "genderFlags": "0x119"
     }
   },
 

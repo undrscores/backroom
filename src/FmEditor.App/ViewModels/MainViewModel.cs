@@ -16,6 +16,7 @@ public sealed record PlayerRow(PlayerSummary Summary, int? Age)
     public string Name => Summary.Name;
     public string Club => Summary.Club;
     public string Nation => Summary.Nation;
+    public string Sex => Gender.Label(Summary.IsFemale);
     public string Positions => Summary.BestPositions;
     public int CA => Summary.CurrentAbility;
     public int PA => Summary.PotentialAbility;
@@ -40,6 +41,7 @@ public sealed record StaffRow(StaffSummary Summary, int? Age)
 {
     public string Name => Summary.Name;
     public string Nation => Summary.Nation;
+    public string Sex => Gender.Label(Summary.IsFemale);
     public string Club => Summary.Club;
     public int PersonId => Summary.PersonId;
     public ShortlistMark Mark { get; } = new();
@@ -62,6 +64,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     public const string AnyPosition = "Any position";
     public const string BestRoleOption = "Best role";
+    public const string AnyGender = "Any gender";
+    public const string WomenOnly = "Women";
+    public const string MenOnly = "Men";
+    public IReadOnlyList<string> GenderOptions { get; } = [AnyGender, WomenOnly, MenOnly];
 
     private GameSession? _session;
     private GameLayout? _layout;
@@ -111,6 +117,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // Filters
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private string _position = AnyPosition;
+    [ObservableProperty] private string _gender = AnyGender;
     [ObservableProperty] private string _minAge = "";
     [ObservableProperty] private string _maxAge = "";
     [ObservableProperty] private string _minCa = "";
@@ -255,6 +262,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
     partial void OnPositionChanged(string value) => ApplyFilter();
+    partial void OnGenderChanged(string value) => ApplyFilter();
     partial void OnMinAgeChanged(string value) => ApplyFilter();
     partial void OnMaxAgeChanged(string value) => ApplyFilter();
     partial void OnMinCaChanged(string value) => ApplyFilter();
@@ -433,6 +441,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         SearchText = "";
         Position = AnyPosition;
+        Gender = AnyGender;
         MinAge = MaxAge = MinCa = MinPa = ExpiresBy = MinRole = "";
         OnlyMyClub = ShortlistOnly = false;
         ClearAttributeFilters();
@@ -452,6 +461,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         int? expiresBy = int.TryParse(ExpiresBy, out var eb) ? eb : null;
         int posIndex = Position is not null && _layout is not null && _layout.Positions.Fields.TryGetValue(Position, out var pi) ? pi : -1;
 
+        bool GenderFits(bool isFemale) => Gender switch { WomenOnly => isFemale, MenOnly => !isFemale, _ => true };
         bool AgeFits(int? age) => (minAge is null || age >= minAge) && (maxAge is null || age <= maxAge);
 
         // Role: "Best role" shows each player's own best role; a chosen role scores everyone for that role.
@@ -477,6 +487,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 r.SearchKey.Contains(text, StringComparison.Ordinal)
                 && (myClub.Length == 0 || r.Club == myClub)
                 && (!ShortlistOnly || r.Mark.IsSet)
+                && GenderFits(r.Summary.IsFemale)
                 && AgeFits(r.Age)
                 && (wanted.Count == 0 || (_layout is not null && AttributeFilter.Passes(wanted, r.Summary.Attributes, _layout.Attributes)))
                 && (minCa is null || r.CA >= minCa)
@@ -493,6 +504,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 r.SearchKey.Contains(text, StringComparison.Ordinal)
                 && (myClub.Length == 0 || r.Club == myClub)
                 && (!ShortlistOnly || r.Mark.IsSet)
+                && GenderFits(r.Summary.IsFemale)
                 && AgeFits(r.Age))
             .ToList();
 

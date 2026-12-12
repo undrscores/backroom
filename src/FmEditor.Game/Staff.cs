@@ -81,6 +81,8 @@ public sealed record StaffSummary(Staff Staff, int PersonId, string Name, string
     /// <summary>The club their contract is with; empty for staff without a job.</summary>
     public string Club { get; init; } = "";
 
+    public bool IsFemale { get; init; }
+
     public int? AgeOn(DateOnly date)
     {
         if (DateOfBirth is not { } dob) return null;
@@ -122,7 +124,11 @@ public static class StaffIndex
                 if (clubAddress != 0) club = Cached(clubAddress + layout.Club["name"]);
             }
 
-            result[i] = new StaffSummary(staff[i], BitConverter.ToInt32(buf, s["personId"]), name, nationName, dob) { Club = club };
+            result[i] = new StaffSummary(staff[i], BitConverter.ToInt32(buf, s["personId"]), name, nationName, dob)
+            {
+                Club = club,
+                IsFemale = Gender.IsFemale(buf[s["genderFlags"]]),
+            };
             return buf;
         }, _ => { });
 
