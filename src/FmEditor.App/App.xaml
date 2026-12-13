@@ -283,6 +283,7 @@
 
         <!-- A foldable section: click the heading to hide or show it -->
         <Style TargetType="Expander">
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
             <Setter Property="Template">
                 <Setter.Value>

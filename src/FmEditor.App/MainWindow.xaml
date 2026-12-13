@@ -70,6 +70,7 @@
             <Setter Property="ItemContainerStyle">
                 <Setter.Value>
                     <Style TargetType="TabItem">
+                        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="TabItem">
