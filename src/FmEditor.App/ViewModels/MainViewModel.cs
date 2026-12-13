@@ -56,6 +56,7 @@ public sealed record ClubRow(ClubSummary Summary)
     /// <summary>Balance in the club's own currency (what FM shows).</summary>
     public long Balance => Summary.Balance;
     public string Currency => Summary.Shown.Symbol;
+    public int Reputation => Summary.Reputation;
     public string SearchKey { get; } = TextSearch.Fold($"{Summary.Name}\n{Summary.Nation}");
 }
 
@@ -84,7 +85,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool IsPlayersMode => Mode == ViewMode.Players;
     public bool IsStaffMode => Mode == ViewMode.Staff;
     public bool IsClubsMode => Mode == ViewMode.Clubs;
-    public bool CanExport => Mode != ViewMode.Clubs;
+    public bool CanExport => true;
     public bool CanShortlist => Mode != ViewMode.Clubs;
     public string SearchLabel => IsClubsMode ? "Search name or nation" : "Search name, club or nation";
 
@@ -555,7 +556,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ExportCsv()
     {
-        if (IsStaffMode) ExportStaffCsv();
+        if (IsClubsMode) ExportClubCsv();
+        else if (IsStaffMode) ExportStaffCsv();
         else ExportPlayerCsv();
     }
 

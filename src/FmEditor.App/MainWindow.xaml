@@ -627,6 +627,7 @@
                                 <DataGridTextColumn Header="Nation" Binding="{Binding Nation}" Width="*"/>
                                 <DataGridTextColumn Header="" Binding="{Binding Currency}" Width="34"/>
                                 <DataGridTextColumn Header="Balance" Binding="{Binding Balance, StringFormat=N0}" Width="1.3*"/>
+                                <DataGridTextColumn Header="Rep" Binding="{Binding Reputation}" Width="60"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
