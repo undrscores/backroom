@@ -165,24 +165,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var layout = GameLayout.Load(layoutFile);
             var roles = RoleCatalog.Compile(layout);
 
-            var (session, players, date) = await Task.Run(() =>
+            var (session, scan, players, date) = await Task.Run(() =>
             {
                 var s = GameSession.Attach(layout);
+                var found = s.ScanAll();
                 // While a save is loading the player count is still moving; auto-attach waits for it to settle.
                 if (quiet)
                 {
-                    int first = s.FindPlayers().Count;
+                    int first = found.Players.Count;
                     Thread.Sleep(4000);
-                    if (first == 0 || s.FindPlayers().Count != first)
+                    found = s.ScanAll();
+                    if (first == 0 || found.Players.Count != first)
                     {
                         s.Dispose();
                         throw new InvalidOperationException("load a save in FM27");
                     }
                 }
-                var summaries = PlayerIndex.Build(s.Process, layout, s.FindPlayers(), s.VtableOf(layout.Contract.ClassName!) ?? 0);
+                var summaries = PlayerIndex.Build(s.Process, layout, found.Players, s.VtableOf(layout.Contract.ClassName!) ?? 0);
                 var today = GameDate.Estimate(summaries.Select(x => x.ContractSigned)) ?? DateOnly.FromDateTime(DateTime.Today);
                 var rows = summaries.Select(x => MakeRow(x, roles, today)).OrderByDescending(r => r.CA).ToList();
-                return (s, rows, today);
+                return (s, found, rows, today);
             });
 
             opened = session;
@@ -199,7 +201,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 session = GameSession.Attach(layout, write: false);
                 opened = session;
                 // Player objects hold the handle they were found with, so find them again on the read-only one.
-                players = PlayerIndex.Build(session.Process, layout, session.FindPlayers(), session.VtableOf(layout.Contract.ClassName!) ?? 0)
+                scan = session.ScanAll();
+                players = PlayerIndex.Build(session.Process, layout, scan.Players, session.VtableOf(layout.Contract.ClassName!) ?? 0)
                     .Select(x => MakeRow(x, roles, date)).OrderByDescending(r => r.CA).ToList();
             }
 
@@ -207,7 +210,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             GameDateText = date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
             // Before the lists are built, so every wage and balance comes out in the remembered currency.
-            LoadCurrencies(session.FindCurrencies());
+            LoadCurrencies(scan.Currencies);
 
             _session = session;
             _layout = layout;
@@ -223,11 +226,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Status = $"Attached to FM27 (layout {layout.Build}). {players.Count:N0} players loaded in {sw.Elapsed.TotalSeconds:N1}s. Loading staff...";
 
             // Staff load in the background so the player list is usable straight away.
-            var clubsTask = Task.Run(() => ClubIndex.Build(session.Process, layout, session.FindClubs(), session.VtableOf(layout.ClubFinance.ClassName!) ?? 0)
+            var clubsTask = Task.Run(() => ClubIndex.Build(session.Process, layout, scan.Clubs, session.VtableOf(layout.ClubFinance.ClassName!) ?? 0)
                 .Select(x => new ClubRow(x))
                 .OrderByDescending(r => r.Summary.BaseBalance)
                 .ToList());
-            var staff = await Task.Run(() => StaffIndex.Build(session.Process, layout, session.FindStaff(), session.VtableOf(layout.Contract.ClassName!) ?? 0)
+            var staff = await Task.Run(() => StaffIndex.Build(session.Process, layout, scan.Staff, session.VtableOf(layout.Contract.ClassName!) ?? 0)
                 .Select(x => new StaffRow(x, x.AgeOn(_gameDate)) { SearchKey = TextSearch.Fold($"{x.Name}\n{x.Club}\n{x.Nation}") })
                 .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList());

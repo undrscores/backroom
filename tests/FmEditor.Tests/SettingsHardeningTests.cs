@@ -57,4 +57,16 @@ public class SettingsHardeningTests : IDisposable
     [InlineData(null, "")]
     public void Csv_cells_are_escaped(string? input, string expected) =>
         Assert.Equal(expected, CsvText.Escape(input));
+
+    [Fact]
+    public void Window_position_survives_a_save_and_nonsense_is_dropped()
+    {
+        new UserSettings { WindowLeft = 120.5, WindowTop = 40 }.Save(_folder);
+        var loaded = UserSettings.Load(_folder);
+        Assert.Equal(120.5, loaded.WindowLeft);
+        Assert.Equal(40, loaded.WindowTop);
+
+        Assert.Null(new UserSettings { WindowLeft = double.PositiveInfinity, WindowTop = 5 }.Sanitized().WindowLeft);
+        Assert.Null(new UserSettings().WindowLeft);
+    }
 }

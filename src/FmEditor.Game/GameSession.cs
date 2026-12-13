@@ -75,15 +75,24 @@ public sealed class GameSession : IDisposable
 
     public nint? VtableOf(string className) => _vtables.TryGetValue(className, out var v) ? v : null;
 
+    /// <summary>One kind of object to look for in a heap scan, optionally verified by a second vtable at a fixed offset.</summary>
+    public readonly record struct ScanTarget(nint Vtable, int CheckOffset = -1, nint CheckVtable = 0);
+
     /// <summary>
     /// Finds every live object of a class by scanning the heap for its primary vtable. Optionally checks that
     /// an embedded sub-object's vtable sits at <paramref name="checkOffset"/> (filters stale copies).
     /// </summary>
-    public IReadOnlyList<nint> FindObjects(nint vtable, int checkOffset = -1, nint checkVtable = 0)
+    public IReadOnlyList<nint> FindObjects(nint vtable, int checkOffset = -1, nint checkVtable = 0) =>
+        FindObjects([new ScanTarget(vtable, checkOffset, checkVtable)])[0];
+
+    /// <summary>Finds several kinds of object in one pass over the heap (a pass is the slow part). Results are in target order, each sorted.</summary>
+    public IReadOnlyList<nint>[] FindObjects(IReadOnlyList<ScanTarget> targets)
     {
         var regions = Process.GetWritableRegions().Where(r => r.Type == RegionType.Private).ToList();
-        long target = vtable;
-        var found = new List<nint>();
+        var found = targets.Select(_ => new List<nint>()).ToArray();
+        if (targets.Count == 0) return [];
+        var vtables = targets.Select(t => (long)t.Vtable).ToArray();
+        long low = vtables.Min(), high = vtables.Max();
         const int chunk = 4 * 1024 * 1024;
 
         Parallel.ForEach(regions, () => new byte[chunk], (region, _, buffer) =>
@@ -97,23 +106,53 @@ public sealed class GameSession : IDisposable
                 var qwords = MemoryMarshal.Cast<byte, long>(span[..(length & ~7)]);
                 for (int i = 0; i < qwords.Length; i++)
                 {
-                    if (qwords[i] != target) continue;
-                    nint address = region.BaseAddress + (nint)offset + i * 8;
-                    if (checkOffset >= 0)
+                    long q = qwords[i];
+                    if (q < low || q > high) continue; // vtables sit close together, so most words fail this cheap test
+                    for (int t = 0; t < vtables.Length; t++)
                     {
-                        int j = i + checkOffset / 8;
-                        long sub = j < qwords.Length ? qwords[j] : Process.Read<long>(address + checkOffset);
-                        if (sub != checkVtable) continue;
+                        if (q != vtables[t]) continue;
+                        nint address = region.BaseAddress + (nint)offset + i * 8;
+                        int checkOffset = targets[t].CheckOffset;
+                        if (checkOffset >= 0)
+                        {
+                            int j = i + checkOffset / 8;
+                            long sub = j < qwords.Length ? qwords[j] : Process.Read<long>(address + checkOffset);
+                            if (sub != targets[t].CheckVtable) continue;
+                        }
+                        lock (found[t]) found[t].Add(address);
                     }
-                    lock (found) found.Add(address);
                 }
             }
             return buffer;
         }, _ => { });
 
-        found.Sort();
+        foreach (var list in found) list.Sort();
         return found;
     }
+
+    /// <summary>Everything the editor lists, found in a single pass over the heap.</summary>
+    public sealed record HeapScan(IReadOnlyList<Player> Players, IReadOnlyList<Staff> Staff, IReadOnlyList<nint> Clubs, IReadOnlyList<CurrencyInfo> Currencies);
+
+    public HeapScan ScanAll()
+    {
+        var targets = new List<ScanTarget> { new(PlayerVtable, Layout.Player["playingData"], PlayingDataVtable) };
+        int? staffAt = Layout.NonPlayingData.ClassName is { } npd && VtableOf(npd) is { } sv ? Add(new(sv)) : null;
+        int? clubAt = Layout.Club.ClassName is { } cc && VtableOf(cc) is { } cv ? Add(new(cv)) : null;
+        int? currencyAt = Layout.Currency.ClassName is { } cur && VtableOf(cur) is { } uv ? Add(new(uv)) : null;
+        int Add(ScanTarget t) { targets.Add(t); return targets.Count - 1; }
+
+        var found = FindObjects(targets);
+        int embed = staffAt is null ? 0 : Layout.Staff["nonPlayingData"];
+        return new HeapScan(
+            found[0].Select(a => new Player(Journal, Layout, a)).ToList(),
+            staffAt is null ? [] : found[staffAt.Value].Select(a => new Staff(Journal, Layout, a - embed)).Where(s => s.LastName.Length > 0).ToList(),
+            clubAt is null ? [] : found[clubAt.Value],
+            currencyAt is null ? [] : ReadCurrencies(found[currencyAt.Value]));
+    }
+
+    private IReadOnlyList<CurrencyInfo> ReadCurrencies(IEnumerable<nint> addresses) =>
+        addresses.Select(a => CurrencyInfo.FromRecord(Process, Layout, a))
+            .Where(c => c.Name.Length > 0).DistinctBy(c => c.Name).OrderBy(c => c.Name).ToList();
 
     /// <summary>Lists every player in the loaded save.</summary>
     public IReadOnlyList<Player> FindPlayers() =>
@@ -142,8 +181,7 @@ public sealed class GameSession : IDisposable
     /// <summary>Every currency the game knows, one per name, with its rate against the stored base currency.</summary>
     public IReadOnlyList<CurrencyInfo> FindCurrencies() =>
         Layout.Currency.ClassName is { } cls && VtableOf(cls) is { } vt
-            ? FindObjects(vt).Select(a => CurrencyInfo.FromRecord(Process, Layout, a))
-                .Where(c => c.Name.Length > 0).DistinctBy(c => c.Name).OrderBy(c => c.Name).ToList()
+            ? ReadCurrencies(FindObjects(vt))
             : [];
 
     public void Dispose() => Process.Dispose();
