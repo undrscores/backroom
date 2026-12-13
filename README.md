@@ -8,6 +8,12 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 - This repository never contains game code, assets or dumped metadata. It only contains our own code and offset/layout files.
 - Always test on a **copy** of your save. Changes become permanent once you save in-game.
 
+## Quick start
+1. Start FM27 and load a **copy** of your save.
+2. Run the editor (see [Run it](#run-it)); it attaches by itself.
+3. Pick your club in **My club**, then search or filter, click a person and edit.
+4. **Changes…** shows everything you edited and can revert it. Save in FM to keep the changes.
+
 ## Features
 | Area | What you can do | Status |
 |---|---|---|
@@ -77,6 +83,16 @@ Prebuilt zips will appear under Releases once a version is tagged. To build it y
    .\src\FmEditor.App\bin\Release\net8.0-windows\FmEditor.exe
    ```
 3. The editor attaches by itself (or click **Attach to FM27**); pick a player and move the sliders. Reopen the player's screen in FM to see changes.
+
+## Troubleshooting
+| Symptom | What to do |
+|---|---|
+| "Waiting for FM27" or "Attach failed" | Load a save first, then click **Attach to FM27**. The player count has to settle before auto-attach connects. |
+| A different game version warning | The layout in `layouts/` is for a specific build. Choose **No** to browse read-only, or **Yes** only on a copy of your save. |
+| "Could not open …" in the status bar | You probably loaded another save. Click **Attach** again. |
+| An edit doesn't show in the game | Close and reopen that player's screen, or let a day pass. Some values only refresh then. |
+| Build error "file is locked" | The editor is still running. Close it before running `dotnet build`. |
+| Settings look wrong | They live in `%APPDATA%\FM27LiveEditor\settings.json`. A damaged file is kept as `settings.json.bad` and the editor starts with defaults. |
 
 ## Continuous integration
 GitHub Actions builds the solution and runs the test suite on Windows for every push and pull request.

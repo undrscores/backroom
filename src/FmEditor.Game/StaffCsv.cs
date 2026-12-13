@@ -35,5 +35,5 @@ public static class StaffCsv
         return sb.ToString();
     }
 
-    private static string Escape(string s) => s.Contains(',') || s.Contains('"') ? $"\"{s.Replace("\"", "\"\"")}\"" : s;
+    private static string Escape(string s) => CsvText.Escape(s);
 }

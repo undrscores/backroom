@@ -1,0 +1,60 @@
+using FmEditor.Game;
+using Xunit;
+
+namespace FmEditor.Tests;
+
+public class SettingsHardeningTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "fmeditor-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
+    }
+
+    [Fact]
+    public void A_damaged_file_is_kept_as_bad_and_defaults_are_used()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, "settings.json"), "{ not json");
+
+        var loaded = UserSettings.Load(_folder);
+
+        Assert.Equal("", loaded.MyClub);
+        Assert.Equal("{ not json", File.ReadAllText(Path.Combine(_folder, "settings.json.bad")));
+    }
+
+    [Fact]
+    public void Nulls_and_a_zero_zoom_in_the_file_are_repaired()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, "settings.json"),
+            """{ "Zoom": 0, "PlayerShortlist": null, "Templates": null, "MyClub": null }""");
+
+        var loaded = UserSettings.Load(_folder);
+
+        Assert.Equal(1, loaded.Zoom);
+        Assert.Empty(loaded.PlayerShortlist);
+        Assert.Empty(loaded.Templates);
+        Assert.Equal("", loaded.MyClub);
+    }
+
+    [Fact]
+    public void Saving_leaves_no_temporary_file_behind()
+    {
+        new UserSettings().Save(_folder);
+        new UserSettings { MyClub = "Hammarby" }.Save(_folder);
+
+        Assert.False(File.Exists(Path.Combine(_folder, "settings.json.tmp")));
+        Assert.Equal("Hammarby", UserSettings.Load(_folder).MyClub);
+    }
+
+    [Theory]
+    [InlineData("plain", "plain")]
+    [InlineData("a,b", "\"a,b\"")]
+    [InlineData("say \"hi\"", "\"say \"\"hi\"\"\"")]
+    [InlineData("two\nlines", "\"two\nlines\"")]
+    [InlineData(null, "")]
+    public void Csv_cells_are_escaped(string? input, string expected) =>
+        Assert.Equal(expected, CsvText.Escape(input));
+}
