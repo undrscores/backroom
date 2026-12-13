@@ -81,16 +81,92 @@ public sealed class ContractView
     }
 
     /// <summary>The three raw values that Revert needs.</summary>
-    public (ushort Wage, ushort Day, ushort Year) Snapshot() => (
+    public ContractState Snapshot() => new(
         _memory.Read<ushort>(Address + _layout.Contract["wage"]),
         _memory.Read<ushort>(Address + _layout.Contract["expiryDay"]),
-        _memory.Read<ushort>(Address + _layout.Contract["expiryYear"]));
+        _memory.Read<ushort>(Address + _layout.Contract["expiryYear"]),
+        ReadAddonBytes());
 
-    public void Restore((ushort Wage, ushort Day, ushort Year) saved)
+    public void Restore(ContractState saved)
     {
         _memory.Write(Address + _layout.Contract["wage"], saved.Wage);
         _memory.Write(Address + _layout.Contract["expiryDay"], saved.Day);
         _memory.Write(Address + _layout.Contract["expiryYear"], saved.Year);
+        RestoreAddonBytes(saved.Addons);
+    }
+
+    // ---- Bonuses and clauses ---------------------------------------------------------------------
+
+    private const int AddonSize = 8;
+    private const int MaxAddons = 24;
+    private const int MaxBaseAmount = 1_000_000;
+
+    /// <summary>Address of the addon list and how many entries it holds, or null when this contract has none.</summary>
+    private (nint Start, int Count)? AddonList()
+    {
+        if (!_layout.Contract.Fields.TryGetValue("addons", out int offset)) return null;
+        nint start = FmText.Pointer(_memory, Address + offset);
+        nint end = FmText.Pointer(_memory, Address + offset + 8);
+        long bytes = end - start;
+        if (start == 0 || bytes <= 0 || bytes % AddonSize != 0 || bytes / AddonSize > MaxAddons) return null;
+        return (start, (int)(bytes / AddonSize));
+    }
+
+    /// <summary>The bonuses and clauses the editor understands; entries of unknown types are left out.</summary>
+    public IReadOnlyList<ContractAddon> Addons
+    {
+        get
+        {
+            if (AddonList() is not { } list) return [];
+            var bytes = new byte[list.Count * AddonSize];
+            if (!_memory.TryReadBytes(list.Start, bytes)) return [];
+            var result = new List<ContractAddon>();
+            for (int i = 0; i < list.Count; i++)
+            {
+                ushort type = BitConverter.ToUInt16(bytes, i * AddonSize + 6);
+                if (!ContractAddon.IsKnown(type)) continue;
+                result.Add(new ContractAddon(i, (AddonType)type, BitConverter.ToInt32(bytes, i * AddonSize), BitConverter.ToUInt16(bytes, i * AddonSize + 4)));
+            }
+            return result;
+        }
+    }
+
+    /// <summary>Money in the display currency (rounded; FM rounds again when it shows it).</summary>
+    public long ToDisplay(int baseAmount) => (long)Math.Round(baseAmount * Rate);
+
+    /// <summary>Sets the amount of one addon. <paramref name="value"/> is in the display currency for money, a percentage otherwise.</summary>
+    public void SetAddon(ContractAddon addon, long value)
+    {
+        if (AddonList() is not { } list || addon.Index >= list.Count) throw new InvalidOperationException("The contract's bonuses moved; reopen the person.");
+        nint entry = list.Start + addon.Index * AddonSize;
+        if (_memory.Read<ushort>(entry + 6) != (ushort)addon.Type) throw new InvalidOperationException("The contract's bonuses changed; reopen the person.");
+
+        if (addon.Unit == AddonUnit.Percent)
+            _memory.Write(entry + 4, (ushort)Math.Clamp(value, 0, 100));
+        else
+            _memory.Write(entry, (int)Math.Clamp((long)Math.Round(Math.Max(0, value) / Rate), 0, MaxBaseAmount));
+    }
+
+    /// <summary>The raw addon list, for Revert and undo.</summary>
+    private byte[]? ReadAddonBytes()
+    {
+        if (AddonList() is not { } list) return null;
+        var bytes = new byte[list.Count * AddonSize];
+        return _memory.TryReadBytes(list.Start, bytes) ? bytes : null;
+    }
+
+    private void RestoreAddonBytes(byte[]? saved)
+    {
+        if (saved is null || AddonList() is not { } list || list.Count * AddonSize != saved.Length) return;
+        var now = new byte[saved.Length];
+        if (!_memory.TryReadBytes(list.Start, now)) return;
+        // Only put back values, and only where the entry is still the same kind.
+        for (int i = 0; i < list.Count; i++)
+        {
+            int at = i * AddonSize;
+            if (BitConverter.ToUInt16(now, at + 6) != BitConverter.ToUInt16(saved, at + 6)) continue;
+            _memory.TryWriteBytes(list.Start + at, saved.AsSpan(at, 6));
+        }
     }
 
     /// <summary>Day-of-year is in the low 9 bits (upper bits are flags on some dates). Year 1900 = no date.</summary>
@@ -102,3 +178,4 @@ public sealed class ContractView
         return new DateOnly(year, 1, 1).AddDays(day - 1);
     }
 }
+public readonly record struct ContractState(ushort Wage, ushort Day, ushort Year, byte[]? Addons);
