@@ -30,6 +30,9 @@ public sealed class WriteJournal : IMemory
 
     public bool TryWriteBytes(nint address, ReadOnlySpan<byte> data) => _memory.TryWriteBytes(address, data);
 
+    /// <summary>Raised for every write made through the editor (including undo and redo), before it is applied.</summary>
+    public event Action<nint, byte[]>? Written;
+
     public bool CanRedo { get { lock (_steps) return _redo.Count > 0; } }
 
     /// <summary>Called by <see cref="ObjectGuard"/> just before it writes.</summary>
@@ -37,6 +40,7 @@ public sealed class WriteJournal : IMemory
     {
         lock (_steps)
         {
+            Written?.Invoke(address, data.ToArray()); // even undo and redo: a frozen value follows what the user put back
             if (_undoing) return;
             var old = new byte[data.Length];
             if (!_memory.TryReadBytes(address, old) || data.SequenceEqual(old)) return;

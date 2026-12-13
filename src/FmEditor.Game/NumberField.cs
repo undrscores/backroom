@@ -12,6 +12,8 @@ public sealed class NumberField
     public nint Address { get; }
     public int Min { get; }
     public int Max { get; }
+    /// <summary>Bytes the value occupies (1 or 2).</summary>
+    public int Width => _oneByte ? 1 : 2;
 
     public NumberField(IMemory memory, string name, nint address, int min, int max, bool oneByte = false)
     {

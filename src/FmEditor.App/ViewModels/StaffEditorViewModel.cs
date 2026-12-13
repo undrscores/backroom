@@ -12,6 +12,7 @@ public sealed partial class StaffEditorViewModel : ObservableObject
 
     private readonly Staff _staff;
     private readonly Action<string> _status;
+    private readonly FreezeSupport? _freeze;
     private readonly OriginalStore _originals;
 
     public string FullName { get; }
@@ -20,9 +21,10 @@ public sealed partial class StaffEditorViewModel : ObservableObject
     public ContractViewModel? Contract { get; }
     public IReadOnlyList<NumberFieldViewModel> Numbers { get; }
 
-    public StaffEditorViewModel(StaffSummary summary, OriginalStore originals, Action<string> status)
+    public StaffEditorViewModel(StaffSummary summary, OriginalStore originals, Action<string> status, FreezeSupport? freeze = null)
     {
         _staff = summary.Staff;
+        _freeze = freeze;
         _status = status;
 
         _originals = originals;
@@ -30,7 +32,7 @@ public sealed partial class StaffEditorViewModel : ObservableObject
 
         FullName = summary.Name;
         Contract = ContractViewModel.TryCreate(_staff.Contract, status);
-        Numbers = _staff.Numbers.Select(n => new NumberFieldViewModel(n, status, "0-10000; which of current and home is which is unverified")).ToList();
+        Numbers = _staff.Numbers.Select(n => new NumberFieldViewModel(n, status, "0-10000; which of current and home is which is unverified", freeze)).ToList();
         Details = string.Join("  ·  ", new[]
         {
             summary.Nation,
@@ -39,12 +41,12 @@ public sealed partial class StaffEditorViewModel : ObservableObject
         }.Where(s => !string.IsNullOrEmpty(s)));
 
         var categories = Tabs
-            .Select(t => new FieldCategoryViewModel(t.Title, t.Names.Select(n => new FieldViewModel(_staff.GroupFor(n), n, status)).ToList()))
+            .Select(t => new FieldCategoryViewModel(t.Title, t.Names.Select(n => new FieldViewModel(_staff.GroupFor(n), n, status, freeze: freeze)).ToList()))
             .ToList();
-        categories.Add(new("Personality", _staff.Personality.Names.Select(n => new FieldViewModel(_staff.Personality, n, status, PersonalityPresets.Descriptions.GetValueOrDefault(n))).ToList()));
+        categories.Add(new("Personality", _staff.Personality.Names.Select(n => new FieldViewModel(_staff.Personality, n, status, PersonalityPresets.Descriptions.GetValueOrDefault(n), freeze)).ToList()));
         categories.Add(new("Unmapped", _staff.Attributes.Names.Where(n => n.StartsWith("Unknown"))
-            .Select(n => new FieldViewModel(_staff.Attributes, n, status))
-            .Concat(_staff.Tendencies.Names.Where(n => n.StartsWith("Tendency")).Select(n => new FieldViewModel(_staff.Tendencies, n, status)))
+            .Select(n => new FieldViewModel(_staff.Attributes, n, status, freeze: freeze))
+            .Concat(_staff.Tendencies.Names.Where(n => n.StartsWith("Tendency")).Select(n => new FieldViewModel(_staff.Tendencies, n, status, freeze: freeze)))
             .ToList()));
         Categories = categories;
     }
@@ -88,6 +90,27 @@ public sealed partial class StaffEditorViewModel : ObservableObject
         {
             _status($"Revert failed: {ex.Message}");
         }
+    }
+
+    // ---- Freezing ------------------------------------------------------------------------------
+
+    public bool CanFreeze => _freeze is not null;
+
+    /// <summary>Locks every attribute on the Coaching, Mental, Knowledge, Scouting and Medical tabs at its current value.</summary>
+    [RelayCommand]
+    private void FreezeAll()
+    {
+        var fields = Categories.Where(c => Tabs.Any(t => t.Title == c.Title)).SelectMany(c => c.Fields).ToList();
+        foreach (var f in fields) f.Frozen = true;
+        _status($"{FullName}: {fields.Count} attributes frozen. FM can no longer change them while the editor is attached.");
+    }
+
+    [RelayCommand]
+    private void UnfreezeAll()
+    {
+        foreach (var f in Categories.SelectMany(c => c.Fields)) f.Frozen = false;
+        foreach (var n in Numbers) n.Frozen = false;
+        _status($"{FullName}: everything unfrozen.");
     }
 
     [RelayCommand]

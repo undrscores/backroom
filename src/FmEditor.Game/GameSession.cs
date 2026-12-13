@@ -12,6 +12,9 @@ public sealed class GameSession : IDisposable
 
     /// <summary>What players, staff and clubs write through, so edits can be undone.</summary>
     public WriteJournal Journal { get; }
+
+    /// <summary>Values the user has locked; <see cref="FreezeList.Enforce"/> keeps them in place.</summary>
+    public FreezeList Freezes { get; }
     public GameLayout Layout { get; }
     public ModuleInfo Module { get; }
 
@@ -32,6 +35,8 @@ public sealed class GameSession : IDisposable
     {
         Process = process;
         Journal = new WriteJournal(process);
+        Freezes = new FreezeList();
+        Journal.Written += Freezes.NoteWrite;
         Layout = layout;
         Module = module;
         _vtables = vtables;

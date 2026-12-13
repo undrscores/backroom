@@ -418,8 +418,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         };
     }
 
-    private object? OpenPlayer(PlayerRow row) => Open(row.Name, () => new PlayerEditorViewModel(row.Summary, _originals, s => Status = s, _roles));
-    private object? OpenStaff(StaffRow row) => Open(row.Name, () => new StaffEditorViewModel(row.Summary, _originals, s => Status = s));
+    private object? OpenPlayer(PlayerRow row) => Open(row.Name, () => new PlayerEditorViewModel(row.Summary, _originals, s => Status = s, _roles, FreezeFor(() => row.Summary.Player.IsCurrent)));
+    private object? OpenStaff(StaffRow row) => Open(row.Name, () => new StaffEditorViewModel(row.Summary, _originals, s => Status = s, FreezeFor(() => row.Summary.Staff.IsCurrent)));
 
     private object? OpenClub(ClubRow row) => Open(row.Name, () =>
     {

@@ -364,6 +364,12 @@ if (args[0] == "addontypes")
 }
 if (args[0] == "contractstats")
     return ContractStatsCommand(options);
+if (args[0] == "staffstats")
+    return StaffStatsCommand(options);
+if (args[0] == "staffbytes")
+    return StaffBytesCommand(options);
+if (args[0] == "staffcompare")
+    return StaffCompareCommand(options);
 if (args[0] == "objstats")
     return ObjStatsCommand(positional.FirstOrDefault() ?? "", options);
 if (args[0] == "objects")
@@ -609,6 +615,120 @@ static int ContractStatsCommand(Dictionary<string, string> options)
     return 0;
 }
 
+
+/// <summary>
+/// Read-only: profiles every byte of the 0x240-byte staff object over all named staff, to spot unnamed bytes that look
+/// like an attribute (small values, many distinct, mostly non-zero). Used to hunt for staff Determination.
+///   staffstats [--size 0x240] [--maxdistinct 40] [--maxvalue 100]
+/// </summary>
+static int StaffStatsCommand(Dictionary<string, string> options)
+{
+    var layout = FmEditor.Game.GameLayout.Load(FmEditor.Game.GameLayout.FindLayoutFile()!);
+    using var session = FmEditor.Game.GameSession.Attach(layout, options.GetValueOrDefault("pid"), write: false);
+    int size = ParseNumber(options.GetValueOrDefault("size", "0x240"));
+    int maxDistinct = int.Parse(options.GetValueOrDefault("maxdistinct", "40"));
+    int maxValue = int.Parse(options.GetValueOrDefault("maxvalue", "100"));
+
+    var blobs = new List<byte[]>();
+    foreach (var s in session.FindStaff())
+    {
+        var b = new byte[size];
+        if (session.Process.TryReadBytes(s.Address, b)) blobs.Add(b);
+    }
+    Console.WriteLine($"{blobs.Count:N0} staff objects, 0x{size:X} bytes each.");
+    Console.WriteLine("offset  nonzero  distinct  min..max  top values");
+    for (int off = 0; off < size; off++)
+    {
+        var xs = blobs.Select(b => (int)b[off]).ToArray();
+        int distinct = xs.Distinct().Count();
+        int max = xs.Max();
+        double nonZero = xs.Count(x => x != 0) / (double)xs.Length;
+        if (off < int.Parse(options.GetValueOrDefault("from", "0"), System.Globalization.NumberStyles.AllowHexSpecifier) || distinct < int.Parse(options.GetValueOrDefault("mindistinct", "6")) || distinct > maxDistinct || max > maxValue || nonZero < double.Parse(options.GetValueOrDefault("minnonzero", "0.5"), System.Globalization.CultureInfo.InvariantCulture)) continue;
+        var top = xs.GroupBy(x => x).OrderByDescending(g => g.Count()).Take(5).Select(g => $"{g.Key}×{g.Count() * 100 / xs.Length}%");
+        Console.WriteLine($"+0x{off:X3}  {nonZero,6:P0}  {distinct,8}  {xs.Min()}..{max}  {string.Join(" ", top)}");
+    }
+    return 0;
+}
+
+/// <summary>
+/// Probes arbitrary bytes of one staff object (offsets from the start of the object), backing them up first.
+/// Writes a distinct display level to each offset so the word FM shows for an attribute says which byte it lives in.
+///   staffbytes --name "X" --offsets 0x18E,0x190 [--levels 1,6,7,11,13,17,19] [--scale 1|5] [--backup file]
+///   staffbytes --name "X" --restore [--backup file]
+/// </summary>
+static int StaffBytesCommand(Dictionary<string, string> options)
+{
+    var layout = FmEditor.Game.GameLayout.Load(FmEditor.Game.GameLayout.FindLayoutFile()!);
+    using var session = FmEditor.Game.GameSession.Attach(layout, options.GetValueOrDefault("pid"), write: true);
+    string who = options.GetValueOrDefault("name") ?? "";
+    var member = session.FindStaff().FirstOrDefault(s => s.FullName.Equals(who, StringComparison.OrdinalIgnoreCase));
+    if (member is null) { Console.WriteLine($"No staff member named \"{who}\"."); return 1; }
+    string backup = options.GetValueOrDefault("backup") ?? "dumps/staffbytes-backup.txt";
+
+    if (options.ContainsKey("restore"))
+    {
+        var line = File.Exists(backup) ? File.ReadAllLines(backup).LastOrDefault(l => l.StartsWith(member.FullName + "|", StringComparison.OrdinalIgnoreCase)) : null;
+        if (line is null) { Console.WriteLine($"No backup for {member.FullName} in {backup}."); return 1; }
+        foreach (var pair in line[(line.IndexOf('|') + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = pair.Split(':');
+            session.Process.Write(member.Address + Convert.ToInt32(parts[0], 16), Convert.ToByte(parts[1], 16));
+        }
+        Console.WriteLine($"restored {member.FullName}.");
+        return 0;
+    }
+
+    var offsets = (options.GetValueOrDefault("offsets") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(ParseNumber).ToList();
+    if (offsets.Count == 0) { Console.WriteLine("Give --offsets 0x18E,0x190"); return 1; }
+    var levels = (options.GetValueOrDefault("levels") ?? "1,6,7,11,13,17,19").Split(',').Select(int.Parse).ToArray();
+    int scale = int.Parse(options.GetValueOrDefault("scale", "1"));
+
+    File.AppendAllLines(backup, [$"{member.FullName}|{string.Join(",", offsets.Select(o => $"{o:X}:{session.Process.Read<byte>(member.Address + o):X2}"))}"]);
+    Console.WriteLine($"{member.FullName} at 0x{member.Address:X}: backup appended to {backup}.");
+    for (int i = 0; i < offsets.Count; i++)
+    {
+        int level = levels[i % levels.Length];
+        byte before = session.Process.Read<byte>(member.Address + offsets[i]);
+        byte raw = (byte)(level * scale);
+        session.Process.Write(member.Address + offsets[i], raw);
+        Console.WriteLine($"  +0x{offsets[i]:X3}: {before,3} -> {raw,3}  (level {level})");
+    }
+    Console.WriteLine("Leave and re-enter the staff screen in FM, then note the word shown for Determination.");
+    return 0;
+}
+
+/// <summary>
+/// Read-only: given staff listed best-first for one attribute you can read in game (--names "Klopp;Guardiola;Lojna"),
+/// prints every byte of the staff object whose values fall in that same strict order.
+///   staffcompare --names "Best;Middle;Worst" [--size 0x240]
+/// </summary>
+static int StaffCompareCommand(Dictionary<string, string> options)
+{
+    var layout = FmEditor.Game.GameLayout.Load(FmEditor.Game.GameLayout.FindLayoutFile()!);
+    using var session = FmEditor.Game.GameSession.Attach(layout, options.GetValueOrDefault("pid"), write: false);
+    int size = ParseNumber(options.GetValueOrDefault("size", "0x240"));
+    var all = session.FindStaff();
+    var names = (options.GetValueOrDefault("names") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var blobs = new List<(string Name, byte[] Data)>();
+    foreach (var n in names)
+    {
+        var matches = all.Where(s => FmEditor.Game.TextSearch.Fold(s.FullName).Contains(FmEditor.Game.TextSearch.Fold(n))).ToList();
+        Console.WriteLine($"{n}: {matches.Count} match(es): {string.Join(", ", matches.Take(4).Select(m => m.FullName))}");
+        if (matches.Count == 0) return 1;
+        var b = new byte[size];
+        session.Process.TryReadBytes(matches[0].Address, b);
+        blobs.Add((matches[0].FullName, b));
+    }
+    Console.WriteLine("\noffset  " + string.Join("  ", blobs.Select(b => b.Name.Split(' ')[^1].PadLeft(10))));
+    for (int off = 0; off < size; off++)
+    {
+        var v = blobs.Select(b => (int)b.Data[off]).ToArray();
+        bool descending = true;
+        for (int i = 1; i < v.Length; i++) if (v[i - 1] <= v[i]) descending = false;
+        if (descending) Console.WriteLine($"+0x{off:X3}  " + string.Join("  ", v.Select(x => x.ToString().PadLeft(10))));
+    }
+    return 0;
+}
 /// <summary>
 /// Field discovery for any class by example. Takes every live object of the class, then for a reference object
 /// (--ref 0xADDR) lists each offset whose value equals one of the values you know (--find 150,650,7800), with

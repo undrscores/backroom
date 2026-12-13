@@ -15,6 +15,7 @@ public sealed partial class PlayerEditorViewModel : ObservableObject
     private readonly Player _player;
     private readonly OriginalStore _originals;
     private readonly Action<string> _status;
+    private readonly FreezeSupport? _freeze;
 
     public string FullName { get; }
     public string Details { get; }
@@ -29,11 +30,12 @@ public sealed partial class PlayerEditorViewModel : ObservableObject
     /// <summary>The roles this player suits best (position 12+), as an estimate from their live attributes.</summary>
     [ObservableProperty] private string _rolesText = "";
 
-    public PlayerEditorViewModel(PlayerSummary summary, OriginalStore originals, Action<string> status, IReadOnlyList<CompiledRole>? roles = null)
+    public PlayerEditorViewModel(PlayerSummary summary, OriginalStore originals, Action<string> status, IReadOnlyList<CompiledRole>? roles = null, FreezeSupport? freeze = null)
     {
         _player = summary.Player;
         _originals = originals;
         _roles = roles;
+        _freeze = freeze;
         _status = status;
 
         // Remember the untouched bytes the first time this player is opened, so Revert is exact.
@@ -57,26 +59,26 @@ public sealed partial class PlayerEditorViewModel : ObservableObject
 
         Numbers =
         [
-            new(_player.CurrentAbility, status),
-            new(_player.PotentialAbility, status),
-            new(_player.CurrentReputation, status, "unverified label"),
-            new(_player.HomeReputation, status, "unverified label"),
-            new(_player.WorldReputation, status),
-            new(_player.Height, status),
-            new(_player.Condition, status, "10000 is full"),
-            new(_player.MatchSharpness, status, "10000 is full"),
-            new(_player.Happiness, status, "16 or more showed as Delighted"),
+            new(_player.CurrentAbility, status, freeze: freeze),
+            new(_player.PotentialAbility, status, freeze: freeze),
+            new(_player.CurrentReputation, status, "unverified label", freeze),
+            new(_player.HomeReputation, status, "unverified label", freeze),
+            new(_player.WorldReputation, status, freeze: freeze),
+            new(_player.Height, status, freeze: freeze),
+            new(_player.Condition, status, "10000 is full", freeze),
+            new(_player.MatchSharpness, status, "10000 is full", freeze),
+            new(_player.Happiness, status, "16 or more showed as Delighted", freeze),
         ];
 
         var categories = AttributeTabs
             .Select(t => new FieldCategoryViewModel(t.Title, t.Names.Select(n => Field(_player.Attributes, n)).ToList()))
             .ToList();
         categories.Add(new FieldCategoryViewModel("Positions", _player.Positions.Names.Select(n => Field(_player.Positions, n)).ToList()));
-        categories.Add(new FieldCategoryViewModel("Personality", _player.Personality.Names.Select(n => new FieldViewModel(_player.Personality, n, status, PersonalityPresets.Descriptions.GetValueOrDefault(n))).ToList()));
+        categories.Add(new FieldCategoryViewModel("Personality", _player.Personality.Names.Select(n => new FieldViewModel(_player.Personality, n, status, PersonalityPresets.Descriptions.GetValueOrDefault(n), freeze)).ToList()));
         Categories = categories;
     }
 
-    private FieldViewModel Field(FieldGroup group, string name) => new(group, name, _status);
+    private FieldViewModel Field(FieldGroup group, string name) => new(group, name, _status, freeze: _freeze);
 
     /// <summary>Re-scores every role from the player's live attributes and lists the best six they can play.</summary>
     private void UpdateRoles()
@@ -170,6 +172,27 @@ public sealed partial class PlayerEditorViewModel : ObservableObject
             _player.Attributes.Set("Determination", design.Determination);
             _player.Attributes.Set("Leadership", design.Leadership);
         }, $"{FullName}: set up for \"{type.Name}\" (Determination {design.Determination}, Leadership {design.Leadership}). Reopen the page in FM to see the label.{note}");
+    }
+
+    // ---- Freezing ------------------------------------------------------------------------------
+
+    public bool CanFreeze => _freeze is not null;
+
+    /// <summary>Locks every attribute on the Technical, Mental, Physical, Goalkeeping and hidden tabs at its current value.</summary>
+    [RelayCommand]
+    private void FreezeAll()
+    {
+        var fields = Categories.Where(c => AttributeTabs.Any(t => t.Title == c.Title)).SelectMany(c => c.Fields).ToList();
+        foreach (var f in fields) f.Frozen = true;
+        _status($"{FullName}: {fields.Count} attributes frozen. FM can no longer change them while the editor is attached.");
+    }
+
+    [RelayCommand]
+    private void UnfreezeAll()
+    {
+        foreach (var f in Categories.SelectMany(c => c.Fields)) f.Frozen = false;
+        foreach (var n in Numbers) n.Frozen = false;
+        _status($"{FullName}: everything unfrozen.");
     }
 
     // ---- Quick actions -------------------------------------------------------------------------

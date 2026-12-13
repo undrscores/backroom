@@ -32,7 +32,7 @@ public static class StaffFieldGroups
     public static readonly (string Title, string[] Names)[] Tabs =
     [
         ("Coaching", ["Attacking", "Defending", "Fitness", "Goalkeeping", "Possession", "SetPieces", "Tactical", "Technical", "WorkingWithYoungsters"]),
-        ("Mental", ["Adaptability", "Authority", "Motivating", "PeopleManagement"]),
+        ("Mental", ["Adaptability", "Authority", "Determination", "Motivating", "PeopleManagement"]),
         ("Knowledge", ["JudgingPlayerAbility", "JudgingPlayerPotential", "JudgingStaffAbility", "Negotiating", "TacticalKnowledge"]),
         ("Scouting", ["AnalysingData"]),
         ("Medical", ["Physiotherapy", "SportsScience"]),
