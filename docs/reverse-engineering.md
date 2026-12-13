@@ -70,6 +70,18 @@ how the UI asks the engine for data.
   The start dates (+0x44, +0x4C) carry flag bits above the day.
 - Unnamed contract slots worth probing next: +0x24, +0x26, +0x28, +0x30, +0x38, +0x54, +0x56, +0x5A, +0x5C, +0x68.
   `objstats ".?AVFULL_CONTRACT@db@@" --summary` shows how each one is distributed.
+- **Bonuses and clauses (the "addon" list), found and confirmed.** Contract +0x68 and +0x70 point to the start and end of a
+  list of 8-byte entries `{i32 amount, u16 param, u16 type}` (heap, so never remember its address). Amount is money in
+  the base currency (GBP), param is a percentage or a game/goal count. Types: 0x20 appearance fee, 0x21 goal bonus,
+  0x22 clean sheet bonus, 0x26 unused substitute fee, 0x0A seasonal landmark goal bonus (param goals), 0x0D wage after N
+  league games (amount wage, param games), 0x0F top division relegation wage drop (param %), 0x03 yearly wage rise
+  (param %), 0x1A / 0x16 contract extensions (param games / years). The game **hides entries with an unknown type**, which
+  is how the rows vanished when marker values were written into the type field. The Contract screen only picks up edits
+  after a day passes or the screen is rebuilt. Confirmed on Astrid Partheen (appearance fee 30 → 60 showed €70, drop 30 →
+  50 showed 50%, rise 5 → 9 showed 9%) and decoded against Olivia Alcaide (104, 78, 26 → €120, €90, €30).
+  Contract +0x5A..+0x5F are live counters the game rewrites, not settings.
+  Still open: a second list at +0x80 (16-byte entries) holds the "avoiding relegation" bonus (1202 → €1.4K) and probably other
+  performance bonuses; loyalty bonus (contract +0xA8 area, 4923 → €5K); release clause; squad number; adding or removing entries.
 
 ### Club finances (balance done, budgets open)
 - Clubs: 24,022 `db::CLUB` objects, 0x170 bytes apart; ~364 (the loaded leagues) have a `db::CLUB_FINANCE` at +0x150.

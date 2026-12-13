@@ -115,14 +115,15 @@
   "contract": {
     "class": ".?AVFULL_CONTRACT@db@@",
     "size": "0x100",
-    "notes": "Wage is u16 per week in the game's BASE currency (GBP); shown in the club nation's currency (wage x rate). FM rounds the displayed wage (stored 200 GBP x 1.164 = 232.8 showed as 230) and the expiry date was confirmed by a live edit (30/06/2031). Dates: u16 day-of-year (low 9 bits; upper bits are flags on the start dates) + u16 year; 1900 = none. Found via correlation with CA over 46,535 contracts and confirmed on Milou Lont (129 GBP x 1.164 = 150 EUR; expiry day 182 of 2028 = 30/06/2028).",
+    "notes": "ADDONS (bonuses and clauses): +0x68 begin, +0x70 end pointers to a list of 8-byte entries {i32 amount (base GBP), u16 param, u16 type}. Types: 0x20 appearance fee, 0x21 goal bonus, 0x22 clean sheet bonus, 0x26 unused sub fee, 0x0A landmark goal bonus (param goals), 0x0D wage after N league games (amount wage, param games), 0x0F relegation wage drop (param %), 0x03 yearly wage rise (param %), 0x1A and 0x16 extensions. Unknown types are hidden by the game. Confirmed by live edits; the screen refreshes after a day passes. Wage is u16 per week in the game's BASE currency (GBP); shown in the club nation's currency (wage x rate). FM rounds the displayed wage (stored 200 GBP x 1.164 = 232.8 showed as 230) and the expiry date was confirmed by a live edit (30/06/2031). Dates: u16 day-of-year (low 9 bits; upper bits are flags on the start dates) + u16 year; 1900 = none. Found via correlation with CA over 46,535 contracts and confirmed on Milou Lont (129 GBP x 1.164 = 150 EUR; expiry day 182 of 2028 = 30/06/2028).",
     "fields": {
       "team": "0x10",
       "wage": "0x20",
       "startDate": "0x44",
       "expiryDay": "0x48",
       "expiryYear": "0x4A",
-      "signedDate": "0x4C"
+      "signedDate": "0x4C",
+      "addons": "0x68"
     }
   },
 

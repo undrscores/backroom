@@ -23,6 +23,10 @@ public sealed partial class ContractViewModel : ObservableObject
     [ObservableProperty] private int _wage;
     [ObservableProperty] private string _expiry = "";
 
+    /// <summary>Bonuses and clauses (appearance fee, wage rise, relegation drop...); empty when the contract has none.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<AddonViewModel> Addons { get; } = [];
+    public bool HasAddons => Addons.Count > 0;
+
     private ContractViewModel(ContractView contract, Action<string> status)
     {
         _contract = contract;
@@ -41,6 +45,9 @@ public sealed partial class ContractViewModel : ObservableObject
         {
             Wage = _contract.Wage;
             Expiry = _contract.Expiry?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "";
+            Addons.Clear();
+            foreach (var addon in _contract.Addons) Addons.Add(new AddonViewModel(_contract, addon, _status, Refresh));
+            OnPropertyChanged(nameof(HasAddons));
             OnPropertyChanged(nameof(Note));
         }
         catch (Exception ex)
