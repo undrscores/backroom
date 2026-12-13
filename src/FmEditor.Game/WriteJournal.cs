@@ -11,11 +11,12 @@ public sealed class WriteJournal : IMemory
     private const int GapMilliseconds = 700;
     private const int MaxSteps = 100;
 
-    private sealed record Entry(ObjectGuard Guard, nint Address, byte[] Old);
+    private sealed record Entry(ObjectGuard Guard, nint Address, byte[] Old, byte[] New);
 
     private readonly IMemory _memory;
     private readonly Func<long> _clock;
     private readonly List<List<Entry>> _steps = [];
+    private readonly List<List<Entry>> _redo = [];
     private long _lastWrite;
     private bool _undoing;
 
@@ -28,6 +29,8 @@ public sealed class WriteJournal : IMemory
     public bool TryReadBytes(nint address, Span<byte> buffer) => _memory.TryReadBytes(address, buffer);
 
     public bool TryWriteBytes(nint address, ReadOnlySpan<byte> data) => _memory.TryWriteBytes(address, data);
+
+    public bool CanRedo { get { lock (_steps) return _redo.Count > 0; } }
 
     /// <summary>Called by <see cref="ObjectGuard"/> just before it writes.</summary>
     internal void Record(ObjectGuard guard, nint address, ReadOnlySpan<byte> data)
@@ -42,13 +45,14 @@ public sealed class WriteJournal : IMemory
             if (_steps.Count == 0 || now - _lastWrite > GapMilliseconds) _steps.Add([]);
             if (_steps.Count > MaxSteps) _steps.RemoveAt(0);
             _lastWrite = now;
-            _steps[^1].Add(new Entry(guard, address, old));
+            _redo.Clear();
+            _steps[^1].Add(new Entry(guard, address, old, data.ToArray()));
         }
     }
 
     /// <summary>
     /// Puts back everything the last step replaced. Returns how many values were restored and how many could not be
-    /// (their object is gone); (0, 0) means there was nothing to undo.
+    /// (their object is gone); (0, 0) means there was nothing to undo. The step can be brought back with <see cref="Redo"/>.
     /// </summary>
     public (int Restored, int Failed) Undo()
     {
@@ -57,26 +61,46 @@ public sealed class WriteJournal : IMemory
             if (_steps.Count == 0) return (0, 0);
             var step = _steps[^1];
             _steps.RemoveAt(_steps.Count - 1);
-
-            int restored = 0, failed = 0;
-            _undoing = true;
-            try
-            {
-                for (int i = step.Count - 1; i >= 0; i--)
-                {
-                    try
-                    {
-                        if (step[i].Guard.TryWriteBytes(step[i].Address, step[i].Old)) restored++;
-                        else failed++;
-                    }
-                    catch (StaleObjectException) { failed++; }
-                }
-            }
-            finally
-            {
-                _undoing = false;
-            }
-            return (restored, failed);
+            _redo.Add(step);
+            return Replay(step, forward: false);
         }
+    }
+
+    /// <summary>Repeats the step that was last undone. (0, 0) means there was nothing to redo.</summary>
+    public (int Restored, int Failed) Redo()
+    {
+        lock (_steps)
+        {
+            if (_redo.Count == 0) return (0, 0);
+            var step = _redo[^1];
+            _redo.RemoveAt(_redo.Count - 1);
+            _steps.Add(step);
+            _lastWrite = long.MinValue / 2; // the next edit starts its own step
+            return Replay(step, forward: true);
+        }
+    }
+
+    private (int Restored, int Failed) Replay(List<Entry> step, bool forward)
+    {
+        int restored = 0, failed = 0;
+        _undoing = true;
+        try
+        {
+            for (int n = 0; n < step.Count; n++)
+            {
+                var entry = step[forward ? n : step.Count - 1 - n];
+                try
+                {
+                    if (entry.Guard.TryWriteBytes(entry.Address, forward ? entry.New : entry.Old)) restored++;
+                    else failed++;
+                }
+                catch (StaleObjectException) { failed++; }
+            }
+        }
+        finally
+        {
+            _undoing = false;
+        }
+        return (restored, failed);
     }
 }

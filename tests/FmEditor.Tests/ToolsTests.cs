@@ -36,6 +36,33 @@ public class ToolsTests
     }
 
     [Fact]
+    public void Redo_repeats_what_was_undone_and_a_new_edit_discards_it()
+    {
+        var (journal, player, wait) = Journaled();
+        int finishing = player.Attributes.Get("Finishing"), passing = player.Attributes.Get("Passing");
+
+        player.Attributes.Set("Finishing", finishing + 1);
+        wait(2000);
+        player.Attributes.Set("Passing", passing + 1);
+
+        journal.Undo();
+        journal.Undo();
+        Assert.True(journal.CanRedo);
+        Assert.Equal((1, 0), journal.Redo());
+        Assert.Equal(finishing + 1, player.Attributes.Get("Finishing"));
+        Assert.Equal(passing, player.Attributes.Get("Passing"));
+
+        wait(2000);
+        player.Attributes.Set("Passing", passing + 5);   // a fresh edit drops the remaining redo
+        Assert.False(journal.CanRedo);
+        Assert.Equal((0, 0), journal.Redo());
+
+        Assert.Equal((1, 0), journal.Undo());            // redone Finishing and new Passing are separate steps
+        Assert.Equal(passing, player.Attributes.Get("Passing"));
+        Assert.Equal(finishing + 1, player.Attributes.Get("Finishing"));
+    }
+
+    [Fact]
     public void Undo_does_not_write_to_a_player_who_has_gone()
     {
         var (journal, player, _) = Journaled();

@@ -19,7 +19,7 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Auto-attach | Connects once a save has loaded, and again after you load another (can be turned off) | ✅ |
 | Remembered setup | Filters, sort order, window size, currency, your club and shortlist are kept between runs | ✅ |
 | Layout | Drag the divider; show or hide columns; fold the ability, contract and personality sections | ✅ |
-| Shortcuts | **Ctrl+F** search, **Esc** clear filters, **F5** re-read the person, **Ctrl+Z** undo the last edit | ✅ |
+| Shortcuts | **Ctrl+F** search, **Esc** clear filters, **F5** re-read the person, **Ctrl+Z** undo and **Ctrl+Y** redo | ✅ |
 | Several at once | Ctrl/Shift-click rows to shortlist or mass edit just those; right-click for the row menu | ✅ |
 | Attribute filters | Only players with at least the values you set, e.g. Pace 15 and Finishing 14 | ✅ |
 | Copy attributes | Copy a player's attributes, positions and personality onto others | ✅ |

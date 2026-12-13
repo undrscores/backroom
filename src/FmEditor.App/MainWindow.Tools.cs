@@ -41,6 +41,9 @@ public partial class MainWindow
         // A text box that still has typing to take back keeps its own Ctrl+Z.
         else if (control && e.Key == Key.Z && e.OriginalSource is not TextBox { CanUndo: true })
             _model.UndoLastEdit();
+        else if ((control && e.Key == Key.Y || Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.Z)
+                 && e.OriginalSource is not TextBox { CanRedo: true })
+            _model.RedoLastEdit();
         else if (e.Key == Key.F5)
             _model.RefreshEditor();
         else if (e.Key == Key.Escape && e.OriginalSource is not (ComboBox or ComboBoxItem))

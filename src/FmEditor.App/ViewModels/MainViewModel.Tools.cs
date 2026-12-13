@@ -182,6 +182,22 @@ public sealed partial class MainViewModel
         }
     }
 
+    public void RedoLastEdit()
+    {
+        if (_session is null) return;
+        try
+        {
+            var (restored, failed) = _session.Journal.Redo();
+            Status = restored + failed == 0 ? "Nothing to redo."
+                : $"Redid the edit ({restored:N0} value(s))." + (failed > 0 ? $" {failed:N0} could not be restored." : "");
+            OnModeChanged(Mode);
+        }
+        catch (Exception ex)
+        {
+            Status = $"Could not redo: {ex.Message}";
+        }
+    }
+
     public void RefreshEditor() => OnModeChanged(Mode);
 
     // ---- Folding panels --------------------------------------------------------------------------
