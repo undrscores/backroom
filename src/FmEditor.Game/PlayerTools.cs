@@ -67,3 +67,13 @@ public sealed record SquadReport(
             positions);
     }
 }
+
+/// <summary>A <see cref="PlayerClipboard"/> saved under a name in the settings, so it can be applied to players in any save.</summary>
+public sealed record PlayerTemplate(string Attributes, string Positions, string Personality)
+{
+    public static PlayerTemplate From(PlayerClipboard c) =>
+        new(Convert.ToBase64String(c.Attributes), Convert.ToBase64String(c.Positions), Convert.ToBase64String(c.Personality));
+
+    public PlayerClipboard ToClipboard(string name) =>
+        new(name, Convert.FromBase64String(Attributes), Convert.FromBase64String(Positions), Convert.FromBase64String(Personality));
+}

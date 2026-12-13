@@ -79,6 +79,22 @@ public class ClubTests
     }
 
     [Fact]
+    public void Wage_room_is_the_budget_left_after_wages_and_sets_the_budget()
+    {
+        var club = Build(out var mem, out var layout);
+        mem.Write((nint)(FinanceAt + layout.ClubFinance["wageBudget"]), 2249);
+        mem.Write((nint)(FinanceAt + layout.ClubFinance["wageSpend"]), 2189);
+        Assert.Equal(club.WageBudget - club.WageSpend, club.WageRoom);
+
+        club.WageRoom = 1000;
+        Assert.InRange(club.WageRoom, 999, 1001);
+        Assert.InRange(club.WageBudget, club.WageSpend + 999, club.WageSpend + 1001);
+
+        club.WageRoom = -50;
+        Assert.InRange(club.WageRoom, -1, 1);
+    }
+
+    [Fact]
     public void Snapshot_restores_balance_and_budgets()
     {
         var club = Build(out _, out _);

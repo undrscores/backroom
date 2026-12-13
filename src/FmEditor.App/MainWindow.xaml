@@ -350,6 +350,12 @@
                             <TextBox Width="240" FontSize="20" FontWeight="SemiBold" Text="{Binding WageBudget, UpdateSourceTrigger=LostFocus}"
                                      ToolTip="Type an amount per week, e.g. 5000 or 250k, then press Tab"/>
                         </StackPanel>
+                        <TextBlock Text="Wage room per week (board's max allowance for new contracts)" FontWeight="SemiBold"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,8">
+                            <TextBlock Text="{Binding Symbol}" FontSize="22" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox Width="240" FontSize="20" FontWeight="SemiBold" Text="{Binding WageRoom, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="The most you can offer a player or staff member per week. Raises the wage budget to current wages plus this amount"/>
+                        </StackPanel>
                         <TextBlock Style="{StaticResource Label}" Text="{Binding WageNote}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
@@ -457,7 +463,14 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="4" Width="104" Margin="6,0,0,0"
+                                    Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
+                            <TextBlock Style="{StaticResource Label}" Text="Gender"/>
+                            <ComboBox ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding Gender}" Height="28"
+                                      ToolTip="Men's and women's football share one database. Pick Women to hide the men."/>
+                        </StackPanel>
                         <StackPanel Margin="0,0,6,0">
                             <TextBlock Style="{StaticResource Label}" Text="{Binding SearchLabel}"/>
                             <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" ToolTip="Ctrl+F jumps here, Esc clears every filter"/>
@@ -547,9 +560,20 @@
                         </StackPanel>
                     </StackPanel>
 
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,10,2">
+                        <ComboBox Width="190" Height="26" IsEditable="True" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}"
+                                  Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type a name and click Save preset, or pick one to apply it"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Save preset" Command="{Binding SavePresetCommand}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Delete" Command="{Binding DeletePresetCommand}"/>
+                    </StackPanel>
+
                     <WrapPanel DockPanel.Dock="Top" Margin="10,4,10,6">
                         <Button Style="{StaticResource SmallButton}" Content="Wonderkids (≤19, PA 150+)" Command="{Binding WonderkidsCommand}" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="Clear filters" Command="{Binding ClearFiltersCommand}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Shortlist all shown" Command="{Binding ShortlistAllShownCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Clear shortlist" Command="{Binding ClearShortlistCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Export shortlist" Command="{Binding ExportShortlistCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Import shortlist" Command="{Binding ImportShortlistCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="{Binding AttributeButtonLabel}" Command="{Binding ToggleAttributeFiltersCommand}"
                                 ToolTip="Only show players with at least these attribute values" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="Columns…" Click="ChooseColumns"/>
@@ -573,6 +597,7 @@
                                 <DataGridTextColumn Header="★" Binding="{Binding Mark.Star}" Width="28" SortMemberPath="Mark.Star"/>
                                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/>
                                 <DataGridTextColumn Header="Age" Binding="{Binding Age}" Width="42"/>
+                                <DataGridTextColumn Header="Sex" Binding="{Binding Sex}" Width="38"/>
                                 <DataGridTextColumn Header="Club" Binding="{Binding Club}" Width="1.6*"/>
                                 <DataGridTextColumn Header="Pos" Binding="{Binding Positions}" Width="*"/>
                                 <DataGridTextColumn Header="CA" Binding="{Binding CA}" Width="42"/>
@@ -589,6 +614,7 @@
                                 <DataGridTextColumn Header="★" Binding="{Binding Mark.Star}" Width="28" SortMemberPath="Mark.Star"/>
                                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/>
                                 <DataGridTextColumn Header="Age" Binding="{Binding Age}" Width="42"/>
+                                <DataGridTextColumn Header="Sex" Binding="{Binding Sex}" Width="38"/>
                                 <DataGridTextColumn Header="Nation" Binding="{Binding Nation}" Width="*"/>
                                 <DataGridTextColumn Header="Club" Binding="{Binding Club}" Width="1.6*"/>
                                 <DataGridTextColumn Header="ID" Binding="{Binding PersonId}" Width="70"/>
@@ -601,6 +627,7 @@
                                 <DataGridTextColumn Header="Nation" Binding="{Binding Nation}" Width="*"/>
                                 <DataGridTextColumn Header="" Binding="{Binding Currency}" Width="34"/>
                                 <DataGridTextColumn Header="Balance" Binding="{Binding Balance, StringFormat=N0}" Width="1.3*"/>
+                                <DataGridTextColumn Header="Rep" Binding="{Binding Reputation}" Width="60"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>

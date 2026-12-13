@@ -101,12 +101,22 @@ public sealed class ClubView
     /// <summary>What the club currently pays in wages per week.</summary>
     public long WageSpend => (long)Math.Round(_memory.Read<int>(_finance + _layout.ClubFinance["wageSpend"]) * Currency.Rate);
 
+    /// <summary>
+    /// The wage budget left after current wages. This is the board's allowance for new contracts: FM caps the wage you
+    /// can offer a player or staff member at this amount. Setting it moves the wage budget to spend + room.
+    /// </summary>
+    public long WageRoom
+    {
+        get => WageBudget - WageSpend;
+        set => WageBudget = WageSpend + Math.Max(0, value);
+    }
+
     private int ToBase(long shown, int minimum) => (int)Math.Clamp(Math.Round(shown / Currency.Rate), minimum, int.MaxValue);
 
     public override string ToString() => Name;
 }
 
-public sealed record ClubSummary(nint Address, string Name, string Nation, int BaseBalance, CurrencyInfo Currency)
+public sealed record ClubSummary(nint Address, string Name, string Nation, int BaseBalance, CurrencyInfo Currency, int Reputation = 0)
 {
     public CurrencyInfo Shown => CurrencyInfo.Preferred ?? Currency;
     public long Balance => (long)Math.Round(BaseBalance * Shown.Rate);
@@ -121,7 +131,7 @@ public static class ClubIndex
         var currencies = new ConcurrentDictionary<nint, CurrencyInfo>();
         string Cached(nint address, int hops) => address == 0 ? "" : strings.GetOrAdd(address, a => FmText.ReadVia(memory, a, hops));
 
-        int size = Math.Max(layout.Club["finance"], Math.Max(layout.Club["nation"], layout.Club["name"])) + 8;
+        int size = Math.Max(layout.Club["finance"], Math.Max(layout.Club["nation"], Math.Max(layout.Club["name"], layout.Club["reputation"]))) + 8;
         var result = new ClubSummary?[clubs.Count];
         Parallel.For(0, clubs.Count, () => new byte[size], (i, _, buf) =>
         {
@@ -140,7 +150,7 @@ public static class ClubIndex
             nint nation = Ptr(layout.Club["nation"]);
             string nationName = nation == 0 ? "" : Cached(nation + layout.Nation["name"], 1);
             var currency = nation == 0 ? CurrencyInfo.Base : currencies.GetOrAdd(nation, n => CurrencyInfo.FromNation(memory, layout, n));
-            result[i] = new ClubSummary(clubs[i], name, nationName, BitConverter.ToInt32(head[layout.ClubFinance["balance"]..]), currency);
+            result[i] = new ClubSummary(clubs[i], name, nationName, BitConverter.ToInt32(head[layout.ClubFinance["balance"]..]), currency, BitConverter.ToUInt16(buf, layout.Club["reputation"]));
             return buf;
         }, _ => { });
 

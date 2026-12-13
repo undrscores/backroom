@@ -16,6 +16,7 @@ public sealed record PlayerRow(PlayerSummary Summary, int? Age)
     public string Name => Summary.Name;
     public string Club => Summary.Club;
     public string Nation => Summary.Nation;
+    public string Sex => Gender.Label(Summary.IsFemale);
     public string Positions => Summary.BestPositions;
     public int CA => Summary.CurrentAbility;
     public int PA => Summary.PotentialAbility;
@@ -40,6 +41,7 @@ public sealed record StaffRow(StaffSummary Summary, int? Age)
 {
     public string Name => Summary.Name;
     public string Nation => Summary.Nation;
+    public string Sex => Gender.Label(Summary.IsFemale);
     public string Club => Summary.Club;
     public int PersonId => Summary.PersonId;
     public ShortlistMark Mark { get; } = new();
@@ -54,6 +56,8 @@ public sealed record ClubRow(ClubSummary Summary)
     /// <summary>Balance in the club's own currency (what FM shows).</summary>
     public long Balance => Summary.Balance;
     public string Currency => Summary.Shown.Symbol;
+    public int Reputation => Summary.Reputation;
+    public string SearchKey { get; } = TextSearch.Fold($"{Summary.Name}\n{Summary.Nation}");
 }
 
 public enum ViewMode { Players, Staff, Clubs }
@@ -62,6 +66,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     public const string AnyPosition = "Any position";
     public const string BestRoleOption = "Best role";
+    public const string AnyGender = "Any gender";
+    public const string WomenOnly = "Women";
+    public const string MenOnly = "Men";
+    public IReadOnlyList<string> GenderOptions { get; } = [AnyGender, WomenOnly, MenOnly];
 
     private GameSession? _session;
     private GameLayout? _layout;
@@ -77,7 +85,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool IsPlayersMode => Mode == ViewMode.Players;
     public bool IsStaffMode => Mode == ViewMode.Staff;
     public bool IsClubsMode => Mode == ViewMode.Clubs;
-    public bool CanExport => Mode != ViewMode.Clubs;
+    public bool CanExport => true;
     public bool CanShortlist => Mode != ViewMode.Clubs;
     public string SearchLabel => IsClubsMode ? "Search name or nation" : "Search name, club or nation";
 
@@ -111,6 +119,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // Filters
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private string _position = AnyPosition;
+    [ObservableProperty] private string _gender = AnyGender;
     [ObservableProperty] private string _minAge = "";
     [ObservableProperty] private string _maxAge = "";
     [ObservableProperty] private string _minCa = "";
@@ -209,6 +218,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Status = $"Attached to FM27 (layout {layout.Build}). {players.Count:N0} players loaded in {sw.Elapsed.TotalSeconds:N1}s. Loading staff...";
 
             // Staff load in the background so the player list is usable straight away.
+            var clubsTask = Task.Run(() => ClubIndex.Build(session.Process, layout, session.FindClubs(), session.VtableOf(layout.ClubFinance.ClassName!) ?? 0)
+                .Select(x => new ClubRow(x))
+                .OrderByDescending(r => r.Summary.BaseBalance)
+                .ToList());
             var staff = await Task.Run(() => StaffIndex.Build(session.Process, layout, session.FindStaff(), session.VtableOf(layout.Contract.ClassName!) ?? 0)
                 .Select(x => new StaffRow(x, x.AgeOn(_gameDate)) { SearchKey = TextSearch.Fold($"{x.Name}\n{x.Club}\n{x.Nation}") })
                 .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -217,10 +230,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _allStaff = staff;
             MarkShortlisted();
 
-            var clubs = await Task.Run(() => ClubIndex.Build(session.Process, layout, session.FindClubs(), session.VtableOf(layout.ClubFinance.ClassName!) ?? 0)
-                .Select(x => new ClubRow(x))
-                .OrderByDescending(r => r.Summary.BaseBalance)
-                .ToList());
+            var clubs = await clubsTask;
             if (_session != session) return;
             _allClubs = clubs;
             CreateMassEditors();
@@ -255,6 +265,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
     partial void OnPositionChanged(string value) => ApplyFilter();
+    partial void OnGenderChanged(string value) => ApplyFilter();
     partial void OnMinAgeChanged(string value) => ApplyFilter();
     partial void OnMaxAgeChanged(string value) => ApplyFilter();
     partial void OnMinCaChanged(string value) => ApplyFilter();
@@ -270,6 +281,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnModeChanged(ViewMode value)
     {
+        ApplyFilter(); // the list for this tab is only built when it is shown
         Editor = value switch
         {
             ViewMode.Staff => SelectedStaff is null ? null : OpenStaff(SelectedStaff),
@@ -431,17 +443,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ClearFilters()
     {
+        _holdFilter++;
         SearchText = "";
         Position = AnyPosition;
+        Gender = AnyGender;
         MinAge = MaxAge = MinCa = MinPa = ExpiresBy = MinRole = "";
         OnlyMyClub = ShortlistOnly = false;
         ClearAttributeFilters();
         SelectedRole = BestRoleOption;
         RequireFit = true;
+        _holdFilter--;
+        ApplyFilter();
     }
 
     private void ApplyFilter()
     {
+        if (_holdFilter > 0) return;
         var text = TextSearch.Fold(SearchText.Trim());
         var wanted = ActiveAttributeFilters();
         int? minAge = int.TryParse(MinAge, out var na) ? na : null;
@@ -452,6 +469,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         int? expiresBy = int.TryParse(ExpiresBy, out var eb) ? eb : null;
         int posIndex = Position is not null && _layout is not null && _layout.Positions.Fields.TryGetValue(Position, out var pi) ? pi : -1;
 
+        bool GenderFits(bool isFemale) => Gender switch { WomenOnly => isFemale, MenOnly => !isFemale, _ => true };
         bool AgeFits(int? age) => (minAge is null || age >= minAge) && (maxAge is null || age <= maxAge);
 
         // Role: "Best role" shows each player's own best role; a chosen role scores everyone for that role.
@@ -473,35 +491,45 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                    && (minRole is null || score >= minRole);
         }
 
-        Players = _allPlayers.Where(r =>
-                r.SearchKey.Contains(text, StringComparison.Ordinal)
-                && (myClub.Length == 0 || r.Club == myClub)
-                && (!ShortlistOnly || r.Mark.IsSet)
-                && AgeFits(r.Age)
-                && (wanted.Count == 0 || (_layout is not null && AttributeFilter.Passes(wanted, r.Summary.Attributes, _layout.Attributes)))
-                && (minCa is null || r.CA >= minCa)
-                && (minPa is null || r.PA >= minPa)
-                && (expiresBy is null || (r.Summary.ContractExpiry is { } exp && exp.Year <= expiresBy))
-                && (posIndex < 0 || r.Summary.Positions[posIndex] >= 15)
-                && RoleMatches(r))
-            .ToList();
+        // Only the list on screen is rebuilt; switching tabs filters the other one.
+        if (Mode == ViewMode.Players)
+        {
+            var found = _allPlayers.Where(r =>
+                    r.SearchKey.Contains(text, StringComparison.Ordinal)
+                    && (myClub.Length == 0 || r.Club == myClub)
+                    && (!ShortlistOnly || r.Mark.IsSet)
+                    && GenderFits(r.Summary.IsFemale)
+                    && AgeFits(r.Age)
+                    && (wanted.Count == 0 || (_layout is not null && AttributeFilter.Passes(wanted, r.Summary.Attributes, _layout.Attributes)))
+                    && (minCa is null || r.CA >= minCa)
+                    && (minPa is null || r.PA >= minPa)
+                    && (expiresBy is null || (r.Summary.ContractExpiry is { } exp && exp.Year <= expiresBy))
+                    && (posIndex < 0 || r.Summary.Positions[posIndex] >= 15)
+                    && RoleMatches(r))
+                .ToList();
 
-        // When a specific role is chosen the point is to see who is best at it, so rank by that role.
-        if (role is not null) Players = Players.OrderByDescending(r => r.RoleScore).ToList();
-
-        Staff = _allStaff.Where(r =>
-                r.SearchKey.Contains(text, StringComparison.Ordinal)
-                && (myClub.Length == 0 || r.Club == myClub)
-                && (!ShortlistOnly || r.Mark.IsSet)
-                && AgeFits(r.Age))
-            .ToList();
-
-        Clubs = _allClubs.Where(r => TextSearch.Fold($"{r.Name}\n{r.Nation}").Contains(text, StringComparison.Ordinal)).ToList();
+            // When a specific role is chosen the point is to see who is best at it, so rank by that role.
+            if (role is not null) found = found.OrderByDescending(r => r.RoleScore).ToList();
+            Players = Sorted(found, "Players", PlayerKeys);
+        }
+        else if (Mode == ViewMode.Staff)
+        {
+            Staff = Sorted(_allStaff.Where(r =>
+                    r.SearchKey.Contains(text, StringComparison.Ordinal)
+                    && (myClub.Length == 0 || r.Club == myClub)
+                    && (!ShortlistOnly || r.Mark.IsSet)
+                    && GenderFits(r.Summary.IsFemale)
+                    && AgeFits(r.Age))
+                .ToList(), "Staff", StaffKeys);
+        }
+        else
+        {
+            Clubs = Sorted(_allClubs.Where(r => r.SearchKey.Contains(text, StringComparison.Ordinal)).ToList(), "Clubs", ClubKeys);
+        }
 
         // The mass-edit panels describe "the list as filtered", so keep their previews in step.
-        _massPlayers?.Refresh();
-        _massStaff?.Refresh();
-        _massClubs?.Refresh();
+        // Only the visible one: the clubs preview opens every club in memory, and the others refresh when you switch tabs.
+        MassEdit?.Refresh();
 
         OnPropertyChanged(nameof(ListCountText));
     }
@@ -538,7 +566,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ExportCsv()
     {
-        if (IsStaffMode) ExportStaffCsv();
+        if (IsClubsMode) ExportClubCsv();
+        else if (IsStaffMode) ExportStaffCsv();
         else ExportPlayerCsv();
     }
 

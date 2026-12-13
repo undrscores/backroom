@@ -41,6 +41,12 @@ public partial class MainWindow
         // A text box that still has typing to take back keeps its own Ctrl+Z.
         else if (control && e.Key == Key.Z && e.OriginalSource is not TextBox { CanUndo: true })
             _model.UndoLastEdit();
+        else if ((control && e.Key == Key.Y || Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.Z)
+                 && e.OriginalSource is not TextBox { CanRedo: true })
+            _model.RedoLastEdit();
+        else if (control && e.Key is Key.OemPlus or Key.Add) Zoom(0.1);
+        else if (control && e.Key is Key.OemMinus or Key.Subtract) Zoom(-0.1);
+        else if (control && e.Key is Key.D0 or Key.NumPad0) Zoom(0, reset: true);
         else if (e.Key == Key.F5)
             _model.RefreshEditor();
         else if (e.Key == Key.Escape && e.OriginalSource is not (ComboBox or ComboBoxItem))
@@ -106,9 +112,48 @@ public partial class MainWindow
                 Add($"Paste only positions{onto}", () => _model.PasteOntoSelection(CopyParts.Positions));
                 Add($"Paste only personality{onto}", () => _model.PasteOntoSelection(CopyParts.Personality));
             }
+            menu.Items.Add(new Separator());
+            Add("Save as template", () => _model.SaveTemplate(), count == 1);
+            if (_model.TemplateNames.Count > 0)
+            {
+                string onto = count > 1 ? $" onto {count:N0} players" : "";
+                var apply = new MenuItem { Header = $"Apply template{onto}" };
+                var delete = new MenuItem { Header = "Delete template" };
+                foreach (var template in _model.TemplateNames)
+                {
+                    var item = new MenuItem { Header = template };
+                    item.Items.Add(MenuAction("Everything", () => _model.ApplyTemplate(template, CopyParts.All)));
+                    item.Items.Add(MenuAction("Only attributes", () => _model.ApplyTemplate(template, CopyParts.Attributes)));
+                    item.Items.Add(MenuAction("Only positions", () => _model.ApplyTemplate(template, CopyParts.Positions)));
+                    item.Items.Add(MenuAction("Only personality", () => _model.ApplyTemplate(template, CopyParts.Personality)));
+                    apply.Items.Add(item);
+                    delete.Items.Add(MenuAction(template, () => _model.DeleteTemplate(template)));
+                }
+                menu.Items.Add(apply);
+                menu.Items.Add(delete);
+            }
         }
         menu.Items.Add(new Separator());
         Add("Show changes…", () => ShowChanges(this, new RoutedEventArgs()));
+    }
+
+    /// <summary>Scales the whole interface (Ctrl + / Ctrl - / Ctrl 0) and remembers it.</summary>
+    private void Zoom(double change, bool reset = false)
+    {
+        double zoom = reset ? 1 : Math.Round(Math.Clamp(_model.Settings.Zoom + change, 0.7, 1.8), 1);
+        _model.Settings.Zoom = zoom;
+        ApplyZoom();
+        _model.Status = $"Zoom {zoom:P0}. Ctrl+0 resets it.";
+    }
+
+    private void ApplyZoom() =>
+        ((FrameworkElement)Content).LayoutTransform = new System.Windows.Media.ScaleTransform(_model.Settings.Zoom, _model.Settings.Zoom);
+
+    private static MenuItem MenuAction(string header, Action action)
+    {
+        var item = new MenuItem { Header = header };
+        item.Click += (_, _) => action();
+        return item;
     }
 
     private void TryCopyText(string text)

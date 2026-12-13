@@ -86,6 +86,9 @@ how the UI asks the engine for data.
 - **Solved (transfer and wage):** they live in the `CLUB_FINANCE` object itself, int32 GBP: **+0x7C4 transfer budget**,
   **+0x808 wage budget per week**, +0x814 wages being spent per week. Confirmed by live edit. FM's Finances overview
   shows the *spare* wage budget (budget minus spend); the Adjust Budgets screen shows the full figure.
+- **Board's max allowance for contract offers = spare wage budget** (budget +0x808 minus spend +0x814). It is not a separate
+  stored value: with a €150 cap on a staff offer, raising the wage budget raised the cap (confirmed in game). The editor's
+  `WageRoom` sets budget = spend + room.
 - The Adjust Budgets slider jumped once during testing; the user reports it is fine as long as the scouting budget is
   not touched, and the editor never writes it. If it recurs: +0x850 and +0x858 record what was moved this season.
 - How they were found: `narrow <file> --value 2270` records every address near the number on screen. Move the
@@ -133,6 +136,15 @@ how the UI asks the engine for data.
   not change the tile (the value sticks). Corporate follows no byte in that block; only wide-range values in the city and
   other objects rank in its order, so it is probably calculated. Untested idea: the women's team may inherit both tiles
   from the men's parent club.
+
+### Gender (found)
+- One bit, **0x10, of the byte at person part +0x19**: player **+0x2A1**, staff **+0x119**. Set = woman, clear = man (the other
+  bits are unrelated flags: 0x00/0x02/0x40/0x42 are men, 0x10/0x12/0x50/0x52 are women). Not a whole byte: other bytes
+  looked promising (player +0x292 is 0 for women only, but many women hold 1 or 2) until the split was done bitwise.
+- Method: scanner `splitby --a "women..." --b "men..."` lists bytes and bits that are the same for everyone in each group
+  and differ between them. Fourteen of each, mixing famous players with ordinary ones, left exactly this bit in the person
+  part. `histo --of players --offset 0x2A1 --examples 10` shows the names behind each value (checked by eye over 83k players).
+- Used for the Sex column and the Gender filter. Clubs have no gender flag yet (men's and women's clubs are separate objects).
 
 ### Affiliates (partly traced, not editable)
 - Link records hang off **club +0x118 -> array**. Each record (~0x30 bytes) holds two club pointers: for Jitex BK's

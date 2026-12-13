@@ -19,10 +19,11 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Auto-attach | Connects once a save has loaded, and again after you load another (can be turned off) | ✅ |
 | Remembered setup | Filters, sort order, window size, currency, your club and shortlist are kept between runs | ✅ |
 | Layout | Drag the divider; show or hide columns; fold the ability, contract and personality sections | ✅ |
-| Shortcuts | **Ctrl+F** search, **Esc** clear filters, **F5** re-read the person, **Ctrl+Z** undo the last edit | ✅ |
+| Shortcuts | **Ctrl+F** search, **Esc** clear filters, **F5** re-read the person, **Ctrl+Z** undo and **Ctrl+Y** redo, **Ctrl +/-/0** zoom the interface | ✅ |
 | Several at once | Ctrl/Shift-click rows to shortlist or mass edit just those; right-click for the row menu | ✅ |
 | Attribute filters | Only players with at least the values you set, e.g. Pace 15 and Finishing 14 | ✅ |
 | Copy attributes | Copy a player's attributes, positions and personality onto others | ✅ |
+| Player templates | Right-click a player, **Save as template**, then apply it (everything, or just attributes, positions or personality) to one or many players, in any save. Kept between runs | ✅ |
 | Squad overview | Your club's wage bill, average age, contracts running out and cover for each position | ✅ |
 | Player list | ~56k players in under a second. Sort by name, age, club, best positions, CA, PA | ✅ |
 | Search & filters | Name / club / nation search, position (15+), max age, min CA, min PA, **Wonderkids** preset | ✅ |
@@ -40,6 +41,8 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Bonuses, release clause, squad status | Fields are visible in `db::FULL_CONTRACT` (`+0x24`…`+0x60`) but not named yet | 🔜 |
 | Clubs | Clubs tab: search all clubs, see and edit the **overall balance** in the club's own currency (+1M / +10M / +100M / clear debt, exact revert). Confirmed in game | ✅ |
 | Transfer and wage budgets | Clubs tab: see and edit the **transfer budget** and **weekly wage budget**, with the current wage spend. Confirmed in game | ✅ |
+| Gender | Sex column (sortable) and a Gender filter (Any / Women / Men) for players and staff, so a women's save can hide the men. Remembered between sessions. Checked against the names in a real database | ✅ |
+| Wage room (board allowance) | Clubs tab and mass edit: the spare weekly wage budget, which is also the most FM lets you offer a player or staff member in a contract negotiation. Setting it moves the wage budget to current wages plus that amount. Confirmed in game by raising the wage budget | ✅ |
 | Scouting budget | Deliberately left alone | — |
 | Injuries | The player editor shows each current injury with a **Heal** button that cuts it to a few days; FM clears it as days pass | ✅ |
 | Fitness and match sharpness | Edit both in the player editor (0-10000) or with mass edit. Confirmed in game | ✅ |

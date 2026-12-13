@@ -42,6 +42,69 @@ if (args[0] == "staff")
 }
 if (args[0] == "setpersonality")
     return SetPersonality(options);
+if (args[0] == "histo")
+{
+    // histo --of staff|players --offset 0x118 [--width 1|2|4] [--top 12]: how often each value of one field occurs.
+    var layout = FmEditor.Game.GameLayout.Load(FmEditor.Game.GameLayout.FindLayoutFile()!);
+    using var session = FmEditor.Game.GameSession.Attach(layout, options.GetValueOrDefault("pid"), write: false);
+    int offset = (int)ParseAddress(options.GetValueOrDefault("offset", "0"));
+    int width = int.Parse(options.GetValueOrDefault("width", "1"));
+    var rows = options.GetValueOrDefault("of", "staff") == "players"
+        ? session.FindPlayers().Select(p => (p.Address, p.FullName)).ToList()
+        : session.FindStaff().Select(s => (s.Address, s.FullName)).ToList();
+    var buf = new byte[8];
+    var counts = new Dictionary<long, (int N, string Example)>(); var more = new Dictionary<long, List<string>>(); int ex = int.Parse(options.GetValueOrDefault("examples", "0"));
+    foreach (var (address, name) in rows)
+    {
+        if (!session.Process.TryReadBytes(address + offset, buf.AsSpan(0, width))) continue;
+        long v = width switch { 1 => buf[0], 2 => BitConverter.ToUInt16(buf), _ => BitConverter.ToUInt32(buf) };
+        counts[v] = counts.TryGetValue(v, out var c) ? (c.N + 1, c.Example) : (1, name); if (ex > 0 && name.Length > 0) { if (!more.TryGetValue(v, out var l)) more[v] = l = []; if (l.Count < ex && Random.Shared.Next(200) == 0) l.Add(name); }
+    }
+    Console.WriteLine($"{rows.Count:N0} objects, offset +0x{offset:X}, width {width}, {counts.Count} distinct values.");
+    foreach (var kv in counts.OrderByDescending(kv => kv.Value.N).Take(int.Parse(options.GetValueOrDefault("top", "12"))))
+        { Console.WriteLine($"  0x{kv.Key:X}  {kv.Value.N,7:N0}  e.g. {kv.Value.Example}"); if (more.TryGetValue(kv.Key, out var l)) Console.WriteLine("      " + string.Join(", ", l)); }
+    return 0;
+}
+if (args[0] == "splitby")
+{
+    // splitby --of players|staff --a "Name;Name" --b "Name;Name" [--size 0x400]: bytes that are one value for every
+    // person in A and another for every person in B. Use it to find a flag from two known groups (e.g. women/men).
+    var layout = FmEditor.Game.GameLayout.Load(FmEditor.Game.GameLayout.FindLayoutFile()!);
+    using var session = FmEditor.Game.GameSession.Attach(layout, options.GetValueOrDefault("pid"), write: false);
+    bool players = options.GetValueOrDefault("of", "players") == "players";
+    var all = players ? session.FindPlayers().Select(p => (p.Address, p.FullName)).ToList()
+                      : session.FindStaff().Select(s => (s.Address, s.FullName)).ToList();
+    int size = (int)ParseAddress(options.GetValueOrDefault("size", "0x400"));
+    List<byte[]> Load(string names)
+    {
+        var list = new List<byte[]>();
+        foreach (var n in names.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var hit = all.FirstOrDefault(x => x.FullName.Equals(n, StringComparison.OrdinalIgnoreCase));
+            var bytes = new byte[size];
+            if (hit.Address != 0 && session.Process.TryReadBytes(hit.Address, bytes)) { list.Add(bytes); Console.WriteLine($"  found {n}"); }
+            else Console.WriteLine($"  NOT FOUND {n}");
+        }
+        return list;
+    }
+    Console.WriteLine("group A:"); var a = Load(options.GetValueOrDefault("a") ?? "");
+    Console.WriteLine("group B:"); var b = Load(options.GetValueOrDefault("b") ?? "");
+    for (int i = 0; i < size; i++)
+    {
+        byte x = a[0][i], y = b[0][i];
+        if (x != y && a.All(r => r[i] == x) && b.All(r => r[i] == y)) Console.WriteLine($"  +0x{i:X3}  A={x:X2}  B={y:X2}");
+        for (int bit = 0; bit < 8; bit++)
+        {
+            int m = 1 << bit;
+            bool aSet = a.All(r => (r[i] & m) != 0), aClear = a.All(r => (r[i] & m) == 0);
+            bool bSet = b.All(r => (r[i] & m) != 0), bClear = b.All(r => (r[i] & m) == 0);
+            if ((aSet && bClear) || (aClear && bSet)) Console.WriteLine($"  +0x{i:X3} bit {bit} (0x{m:X2}): A {(aSet ? "set" : "clear")}, B {(bSet ? "set" : "clear")}");
+        }
+    }
+    return 0;
+}
+if (args[0] == "staffprobe")
+    return StaffProbe(options);
 if (args[0] == "personalityfit")
     return PersonalityFit(options);
 if (args[0] == "clubs")
@@ -838,6 +901,61 @@ static int SetPersonality(Dictionary<string, string> options)
 }
 
 /// <summary>
+/// Word-encoding probe for unmapped staff attributes (how Determination is found). Writes a distinct level to every
+/// candidate byte of one staff member's 52-byte block, so the word FM shows for an attribute tells you which group of
+/// bytes it lives in. The whole block is backed up first; --restore puts it back.
+///   staffprobe --name "X" [--only 0,1,3,26] [--levels 1,6,7,11,13,17,19] [--backup file]
+///   staffprobe --name "X" --restore [--backup file]
+/// Offsets are positions in the block: 0-25 are the tendency bytes (stored directly, 1-20; byte 13 is 1-100 so it gets x5),
+/// 26-51 are the attributes (stored x5). Default candidates: every byte with no name yet. Levels are display values.
+/// </summary>
+static int StaffProbe(Dictionary<string, string> options)
+{
+    var layout = FmEditor.Game.GameLayout.Load(FmEditor.Game.GameLayout.FindLayoutFile()!);
+    using var session = FmEditor.Game.GameSession.Attach(layout, options.GetValueOrDefault("pid"), write: true);
+    string who = options.GetValueOrDefault("name") ?? "";
+    var member = session.FindStaff().FirstOrDefault(s => s.FullName.Equals(who, StringComparison.OrdinalIgnoreCase));
+    if (member is null) { Console.WriteLine($"No staff member named \"{who}\"."); return 1; }
+    string backup = options.GetValueOrDefault("backup") ?? "dumps/staffprobe-backup.txt";
+    int size = member.Attributes.Size;
+    nint start = member.Attributes.AddressOf("Unknown26") - 26;
+
+    if (options.ContainsKey("restore"))
+    {
+        var line = File.Exists(backup) ? File.ReadAllLines(backup).LastOrDefault(l => l.StartsWith(member.FullName + "|", StringComparison.OrdinalIgnoreCase)) : null;
+        if (line is null) { Console.WriteLine($"No backup for {member.FullName} in {backup}."); return 1; }
+        member.Attributes.WriteAll(Convert.FromHexString(line[(line.IndexOf('|') + 1)..]));
+        Console.WriteLine($"restored {member.FullName} ({size} bytes).");
+        return 0;
+    }
+
+    // Offsets in both layouts are already positions in the 52-byte block (tendencies 0-25, attributes 26-51).
+    var named = layout.StaffAttributes.Fields.Where(kv => !kv.Key.StartsWith("Unknown")).Select(kv => kv.Value)
+        .Concat(layout.StaffTendencies.Fields.Where(kv => !kv.Key.StartsWith("Tendency")).Select(kv => kv.Value)).ToHashSet();
+
+    var candidates = options.TryGetValue("only", out var only)
+        ? only.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse).ToList()
+        : Enumerable.Range(0, size).Where(i => !named.Contains(i)).ToList();
+    var levels = (options.GetValueOrDefault("levels") ?? "1,6,7,11,13,17,19").Split(',').Select(int.Parse).ToArray();
+
+    File.AppendAllLines(backup, [$"{member.FullName}|{Convert.ToHexString(member.Attributes.ReadAll())}"]);
+    Console.WriteLine($"{member.FullName}: backup appended to {backup}. Block at 0x{start:X}.");
+    Console.WriteLine("offset  group      before -> written (level)");
+    for (int i = 0; i < candidates.Count; i++)
+    {
+        int offset = candidates[i];
+        int level = levels[i % levels.Length];
+        bool times5 = offset >= 26 || offset == 13;
+        byte before = session.Process.Read<byte>(start + offset);
+        byte raw = (byte)(times5 ? level * 5 : level);
+        session.Process.Write(start + offset, raw);
+        Console.WriteLine($"{offset,6}  {(offset >= 26 ? "attribute" : "tendency"),-9}  {before,4} -> {raw,4}  (level {level})");
+    }
+    Console.WriteLine("Now open the staff member in FM (leave and re-enter the screen) and note the word shown for Determination.");
+    return 0;
+}
+
+/// <summary>
 /// Works out how the eight stored personality values map to traits. You give real labels from the game
 /// (--labels "Angelica Rosa=Fairly Ambitious; Name Two=Professional"); for every possible order of the six uncertain
 /// slots it predicts each player's label from the published rules and counts how many match.
@@ -1356,6 +1474,8 @@ static int PrintUsage()
           rank "low1,low2;mid;high" [--depth 2]   numbers that put objects in a known order
           narrow <file> --value 4221 [--rate 1.164] [--tolerance 1]
                                                 find a number on screen; run again after it changes
+          staffprobe --name "X" [--only 0,1,26] [--levels 1,6,7,11,13,17,19] [--restore]
+                                                write distinct levels to unmapped staff bytes (backed up)
 
           --pid <pid-or-name>   target a specific process
         """);

@@ -22,6 +22,8 @@ public sealed class UserSettings
     public double WindowWidth { get; set; }
     public double WindowHeight { get; set; }
     public bool WindowMaximized { get; set; }
+    /// <summary>Interface scale, 1 = normal.</summary>
+    public double Zoom { get; set; } = 1;
 
     public double ListWidth { get; set; }
     /// <summary>"List:Header" of columns the user switched off.</summary>
@@ -29,6 +31,12 @@ public sealed class UserSettings
     public HashSet<string> CollapsedPanels { get; set; } = [];
     /// <summary>Attribute filters as "Name:minimum".</summary>
     public List<string> AttributeFilters { get; set; } = [];
+
+    /// <summary>Named filter combinations the user saved.</summary>
+    public Dictionary<string, FilterPreset> Presets { get; set; } = [];
+
+    /// <summary>Saved sets of attributes, positions and personality that can be applied to any player.</summary>
+    public Dictionary<string, PlayerTemplate> Templates { get; set; } = [];
 
     public static string Key(int personId, string name) => $"{personId}|{name}";
 
@@ -66,3 +74,4 @@ public sealed class UserSettings
 }
 
 public sealed record SortChoice(string Column, bool Descending);
+public sealed record FilterPreset(Dictionary<string, string> Filters, List<string> AttributeFilters);

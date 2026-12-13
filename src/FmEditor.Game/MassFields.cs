@@ -175,6 +175,7 @@ public static class MassFields
         new("Overall balance", c => [new ValueSlot(() => c.Balance, v => c.Balance = v)]),
         new("Transfer budget", c => [new ValueSlot(() => c.TransferBudget, v => c.TransferBudget = v)]),
         new("Wage budget per week", c => [new ValueSlot(() => c.WageBudget, v => c.WageBudget = v)]),
+        new("Wage room per week (board allowance)", c => [new ValueSlot(() => c.WageRoom, v => c.WageRoom = v)]),
         new("Reputation (0-10000)", c => [Num(c.Reputation)]),
         new("Training facilities (1-20)", c => c.Facilities.Take(1).Select(Num)),
         new("Youth facilities (1-20)", c => c.Facilities.Skip(1).Take(1).Select(Num)),
