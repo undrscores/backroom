@@ -8,7 +8,8 @@ public sealed partial class NumberFieldViewModel : ObservableObject
 {
     private readonly NumberField _field;
     private readonly Action<string> _reportError;
-    private bool _refreshing;
+    private bool _refreshing, _syncing;
+    private readonly FreezeSupport? _freeze;
 
     public string DisplayName => _field.Name;
     public int Min => _field.Min;
@@ -17,11 +18,12 @@ public sealed partial class NumberFieldViewModel : ObservableObject
 
     [ObservableProperty] private int _value;
 
-    public NumberFieldViewModel(NumberField field, Action<string> reportError, string? note = null)
+    public NumberFieldViewModel(NumberField field, Action<string> reportError, string? note = null, FreezeSupport? freeze = null)
     {
         _field = field;
         _reportError = reportError;
         Note = note;
+        _freeze = freeze;
         Refresh();
     }
 
@@ -30,7 +32,34 @@ public sealed partial class NumberFieldViewModel : ObservableObject
         _refreshing = true;
         try { Value = _field.Get(); }
         catch (Exception ex) { _reportError($"Could not read {DisplayName}: {ex.Message}"); }
-        finally { _refreshing = false; }
+        finally { _refreshing = false; SyncFrozen(); }
+    }
+
+    public bool CanFreeze => _freeze is not null;
+
+    /// <summary>True while the value is locked: the editor puts it back whenever the game changes it.</summary>
+    [ObservableProperty] private bool _frozen;
+
+    partial void OnFrozenChanged(bool value)
+    {
+        if (_syncing || _freeze is null) return;
+        try
+        {
+            if (value) _freeze.List.Freeze(_freeze.Memory, _field.Address, _field.Width, DisplayName, _freeze.IsCurrent);
+            else _freeze.List.Unfreeze(_field.Address);
+        }
+        catch (Exception ex)
+        {
+            _reportError($"Could not freeze {DisplayName}: {ex.Message}");
+            SyncFrozen();
+        }
+    }
+
+    public void SyncFrozen()
+    {
+        _syncing = true;
+        try { Frozen = _freeze?.List.IsFrozen(_field.Address) == true; }
+        finally { _syncing = false; }
     }
 
     partial void OnValueChanged(int value)

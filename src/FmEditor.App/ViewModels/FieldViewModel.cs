@@ -9,7 +9,8 @@ public sealed partial class FieldViewModel : ObservableObject
 {
     private readonly FieldGroup _group;
     private readonly Action<string> _reportError;
-    private bool _refreshing;
+    private bool _refreshing, _syncing;
+    private readonly FreezeSupport? _freeze;
 
     public string Name { get; }
     public string DisplayName { get; }
@@ -27,13 +28,14 @@ public sealed partial class FieldViewModel : ObservableObject
 
     partial void OnRawChanged(byte value) => OnPropertyChanged(nameof(Tooltip));
 
-    public FieldViewModel(FieldGroup group, string name, Action<string> reportError, string? description = null)
+    public FieldViewModel(FieldGroup group, string name, Action<string> reportError, string? description = null, FreezeSupport? freeze = null)
     {
         _group = group;
         _reportError = reportError;
         Name = name;
         DisplayName = Humanize(name);
         Description = description;
+        _freeze = freeze;
         Refresh();
     }
 
@@ -52,6 +54,7 @@ public sealed partial class FieldViewModel : ObservableObject
         finally
         {
             _refreshing = false;
+            SyncFrozen();
         }
     }
 
@@ -69,6 +72,37 @@ public sealed partial class FieldViewModel : ObservableObject
         {
             _reportError($"Could not write {DisplayName}: {ex.Message}");
         }
+    }
+
+    // ---- Freezing ---------------------------------------------------------------------------------
+
+    public bool CanFreeze => _freeze is not null;
+
+    /// <summary>True while the value is locked: the editor puts it back whenever the game changes it.</summary>
+    [ObservableProperty] private bool _frozen;
+
+    partial void OnFrozenChanged(bool value)
+    {
+        if (_syncing || _freeze is null) return;
+        try
+        {
+            nint address = _group.AddressOf(Name);
+            if (value) _freeze.List.Freeze(_freeze.Memory, address, 1, DisplayName, _freeze.IsCurrent);
+            else _freeze.List.Unfreeze(address);
+        }
+        catch (Exception ex)
+        {
+            _reportError($"Could not freeze {DisplayName}: {ex.Message}");
+            SyncFrozen();
+        }
+    }
+
+    /// <summary>Shows the real lock state (after Unfreeze all, or when another person is opened).</summary>
+    public void SyncFrozen()
+    {
+        _syncing = true;
+        try { Frozen = _freeze?.List.IsFrozen(_group.AddressOf(Name)) == true; }
+        finally { _syncing = false; }
     }
 
     /// <summary>"FreeKickTaking" -> "Free Kick Taking", "AMC" stays "AMC".</summary>

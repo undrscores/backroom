@@ -28,6 +28,7 @@ public partial class MainWindow : Window
         Closing += (_, _) => RememberWindow();
         Closed += (_, _) => _model.Dispose();
         WatchGame();
+        KeepFrozen();
         SetUpTools();
         StartSnapshotHook();
     }
@@ -37,6 +38,15 @@ public partial class MainWindow : Window
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         timer.Tick += async (_, _) => await _model.WatchGameAsync();
         Loaded += async (_, _) => { timer.Start(); await _model.WatchGameAsync(); };
+        Closed += (_, _) => timer.Stop();
+    }
+
+    /// <summary>Puts back locked values the game has changed, a couple of times a second.</summary>
+    private void KeepFrozen()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        timer.Tick += (_, _) => _model.EnforceFreezes();
+        Loaded += (_, _) => timer.Start();
         Closed += (_, _) => timer.Stop();
     }
 

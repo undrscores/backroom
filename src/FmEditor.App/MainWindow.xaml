@@ -105,12 +105,14 @@
                                                 <ColumnDefinition Width="150"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="44"/>
+                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
                                             <Slider Grid.Column="1" Minimum="1" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
                                                     Value="{Binding Value}" VerticalAlignment="Center" Margin="8,0"/>
                                             <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
                                                      HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
+                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -150,7 +152,8 @@
                                 <Grid Margin="4,4" ToolTip="{Binding Note}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="140"/>
-                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="60"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
@@ -158,6 +161,7 @@
                                             IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
                                     <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
                                              HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
+                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -189,7 +193,9 @@
                     <Button Style="{StaticResource SmallButton}" Content="Attributes −1" Command="{Binding AttributesDownCommand}" ToolTip="Lower every technical, mental and physical attribute by 1 (floored at 1)."/>
                     <Button Style="{StaticResource SmallButton}" Content="PA 200" Command="{Binding MaxPotentialCommand}" ToolTip="Set potential ability to 200."/>
                     <Button Style="{StaticResource SmallButton}" Content="CA = PA" Command="{Binding MatchCaToPaCommand}" ToolTip="Raise current ability to equal potential."/>
-                    <Button Style="{StaticResource SmallButton}" Content="Ideal hidden attributes" Command="{Binding PerfectHiddenCommand}" ToolTip="Consistency, Important Matches and Versatility to 20; Injury Proneness and Dirtiness to 1."/>
+                    <Button Style="{StaticResource SmallButton}" Content="Freeze attributes" Command="{Binding FreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Lock every attribute at its current value so the game cannot change it (training, ageing). Use the lock boxes for single values."/>
+                    <Button Style="{StaticResource SmallButton}" Content="Unfreeze" Command="{Binding UnfreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Release every lock on this person."/>
+<Button Style="{StaticResource SmallButton}" Content="Ideal hidden attributes" Command="{Binding PerfectHiddenCommand}" ToolTip="Consistency, Important Matches and Versatility to 20; Injury Proneness and Dirtiness to 1."/>
                 </WrapPanel>
 
                 <!-- Personality: FM's label (estimated) and a way to pick one -->
@@ -297,7 +303,8 @@
         <DataTemplate x:Key="NumberRow" DataType="{x:Type vm:NumberFieldViewModel}">
             <Grid Margin="4,4" ToolTip="{Binding Note}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="60"/>
                 </Grid.ColumnDefinitions>
@@ -306,6 +313,7 @@
                         IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
                 <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
                          HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
+                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
             </Grid>
         </DataTemplate>
 
@@ -401,7 +409,7 @@
                 </DockPanel>
                 <Border DockPanel.Dock="Top" Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}"
-                               Text="Staff attributes use FM's 1–20 scale (FM shows them as words, e.g. 12–14 = Good, 19–20 = Outstanding). Determination isn't located yet. The Unmapped tab holds bytes FM doesn't show."/>
+                               Text="Staff attributes use FM's 1–20 scale (FM shows them as words, e.g. 12–14 = Good, 19–20 = Outstanding). The Unmapped tab holds bytes FM doesn't show."/>
                 </Border>
                 <ContentControl DockPanel.Dock="Top" Content="{Binding Contract}"/>
                 <Expander DockPanel.Dock="Top" Header="Reputation">
@@ -413,6 +421,8 @@
                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <Button Style="{StaticResource SmallButton}" Content="All attributes 20" Command="{Binding MaxAttributesCommand}" ToolTip="Set every named staff attribute to 20."/>
                     <Button Style="{StaticResource SmallButton}" Content="All attributes 1" Command="{Binding MinAttributesCommand}" ToolTip="Set every named staff attribute to 1."/>
+                    <Button Style="{StaticResource SmallButton}" Content="Freeze attributes" Command="{Binding FreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Lock every attribute at its current value so the game cannot change it. Use the lock boxes for single values."/>
+                    <Button Style="{StaticResource SmallButton}" Content="Unfreeze" Command="{Binding UnfreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Release every lock on this person."/>
                 </WrapPanel>
 
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
@@ -440,6 +450,11 @@
             <DockPanel>
                 <Button DockPanel.Dock="Left" Content="Attach to FM27" Style="{StaticResource AccentButton}" Command="{Binding AttachCommand}"/>
                 <TextBlock DockPanel.Dock="Left" Text="FM27 Live Editor" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" Margin="12,0"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding HasFrozen, Converter={StaticResource Visible}}">
+                    <TextBlock Text="🔒" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding FrozenText}" Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                    <Button Content="Unfreeze all" Command="{Binding UnfreezeEverythingCommand}" Margin="8,0,0,0" ToolTip="Release every frozen value, for everyone"/>
+                </StackPanel>
                 <Button DockPanel.Dock="Right" Content="Changes…" Click="ShowChanges" Margin="12,0,0,0" ToolTip="Everything edited since you attached, with one-click revert"/>
                 <CheckBox DockPanel.Dock="Right" Content="Experimental" IsChecked="{Binding Experimental}" Margin="12,0,0,0" VerticalAlignment="Center"
                           ToolTip="Show extra contract editing: bonuses, yearly wage rise, relegation wage drop and wage clauses"/>
