@@ -125,4 +125,72 @@ public class FreezeTests
         bytes[0] = 1; bytes[1] = 1;
         Assert.Equal(0, freezes.Enforce(mem));
     }
+
+    [Fact]
+    public void Locks_with_an_owner_can_be_saved_and_put_back_by_name()
+    {
+        var (mem, bytes, freezes, _, _) = Build();
+        freezes.Freeze(mem, (nint)At, 1, "Mental/Determination", () => true, "S:7|Izabela");
+        freezes.Freeze(mem, (nint)At + 1, 1, "Mental/Anticipation", () => true);   // no owner: not saved
+
+        var saved = Assert.Single(freezes.Saved());
+        Assert.Equal(("S:7|Izabela", "Mental/Determination"), (saved.Owner, saved.Key));
+        Assert.Equal([12], saved.Value);
+
+        // A new session: the game holds something else, the remembered value wins.
+        var later = new FreezeList();
+        bytes[0] = 3;
+        later.Restore(mem, (nint)At, saved.Value, saved.Key, () => true, saved.Owner);
+        Assert.Equal(1, later.Enforce(mem));
+        Assert.Equal(12, bytes[0]);
+    }
+
+    [Fact]
+    public void Version_changes_only_when_a_lock_really_changes()
+    {
+        var (mem, _, freezes, journal, guard) = Build();
+        int v0 = freezes.Version;
+        freezes.Freeze(mem, (nint)At, 1, "x", () => true, "P:1|A");
+        int v1 = freezes.Version;
+        Assert.NotEqual(v0, v1);
+
+        guard.Write((nint)At, (byte)12);                 // same value: nothing to save
+        Assert.Equal(v1, freezes.Version);
+        guard.Write((nint)At, (byte)15);                 // a real edit changes the kept value
+        Assert.NotEqual(v1, freezes.Version);
+    }
+
+    [Fact]
+    public void A_lock_dropped_because_its_object_is_gone_is_handed_over_once()
+    {
+        var (mem, _, freezes, _, _) = Build();
+        bool alive = true;
+        freezes.Freeze(mem, (nint)At, 1, "Mental/Determination", () => alive, "S:7|Izabela");
+
+        alive = false;
+        freezes.Enforce(mem);
+
+        Assert.Equal(0, freezes.Count);
+        var lost = Assert.Single(freezes.TakeLost());
+        Assert.Equal("S:7|Izabela", lost.Owner);
+        Assert.Empty(freezes.TakeLost());
+    }
+
+    [Fact]
+    public void Saved_locks_survive_a_settings_round_trip_and_junk_is_dropped()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "fmeditor-freeze-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var settings = new UserSettings { Freezes = [new SavedFreeze("P:1|A", "Mental/Pace", [14]), new SavedFreeze("", "x", [1])] };
+            settings.Save(folder);
+            var loaded = UserSettings.Load(folder);
+            var only = Assert.Single(loaded.Freezes);
+            Assert.Equal([14], only.Value);
+
+            File.WriteAllText(Path.Combine(folder, "settings.json"), """{"Freezes":[null,{"Owner":"P:1|A","Key":"k","Value":null}]}""");
+            Assert.Empty(UserSettings.Load(folder).Freezes);
+        }
+        finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    }
 }

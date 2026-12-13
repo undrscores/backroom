@@ -49,6 +49,7 @@ public sealed partial class StaffEditorViewModel : ObservableObject
             .Concat(_staff.Tendencies.Names.Where(n => n.StartsWith("Tendency")).Select(n => new FieldViewModel(_staff.Tendencies, n, status, freeze: freeze)))
             .ToList()));
         Categories = categories;
+        FreezeKeys.Assign(Categories, Numbers);
     }
 
     public IReadOnlyList<string> PersonalityPresetNames { get; } = PersonalityPresets.All.Select(p => p.Name).ToList();
@@ -95,6 +96,9 @@ public sealed partial class StaffEditorViewModel : ObservableObject
     // ---- Freezing ------------------------------------------------------------------------------
 
     public bool CanFreeze => _freeze is not null;
+
+    /// <summary>Puts a remembered lock back on the field it names; false when this person has no such field.</summary>
+    public bool RestoreFreeze(string key, byte[] value) => FreezeKeys.Restore(Categories, Numbers, key, value);
 
     /// <summary>Locks every attribute on the Coaching, Mental, Knowledge, Scouting and Medical tabs at its current value.</summary>
     [RelayCommand]

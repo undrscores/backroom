@@ -44,6 +44,9 @@ public sealed class UserSettings
     /// <summary>Saved sets of attributes, positions and personality that can be applied to any player.</summary>
     public Dictionary<string, PlayerTemplate> Templates { get; set; } = [];
 
+    /// <summary>Locked values, kept between sessions. They are put back when the same person (ID and name) is found again.</summary>
+    public List<SavedFreeze> Freezes { get; set; } = [];
+
     public static string Key(int personId, string name) => $"{personId}|{name}";
 
     /// <summary>%APPDATA%\FM27LiveEditor, or FMEDITOR_SETTINGS_DIR for automated checks.</summary>
@@ -89,6 +92,7 @@ public sealed class UserSettings
         AttributeFilters ??= [];
         Presets ??= [];
         Templates ??= [];
+        Freezes = (Freezes ?? []).Where(f => f is { Owner.Length: > 0, Key.Length: > 0, Value.Length: > 0 and <= 16 }).ToList();
         Zoom = double.IsFinite(Zoom) && Zoom is >= 0.7 and <= 1.8 ? Zoom : 1;
         if (!double.IsFinite(WindowWidth) || !double.IsFinite(WindowHeight)) WindowWidth = WindowHeight = 0;
         if (!double.IsFinite(ListWidth)) ListWidth = 0;

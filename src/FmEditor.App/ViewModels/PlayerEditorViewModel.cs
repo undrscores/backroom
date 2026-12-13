@@ -76,6 +76,7 @@ public sealed partial class PlayerEditorViewModel : ObservableObject
         categories.Add(new FieldCategoryViewModel("Positions", _player.Positions.Names.Select(n => Field(_player.Positions, n)).ToList()));
         categories.Add(new FieldCategoryViewModel("Personality", _player.Personality.Names.Select(n => new FieldViewModel(_player.Personality, n, status, PersonalityPresets.Descriptions.GetValueOrDefault(n), freeze)).ToList()));
         Categories = categories;
+        FreezeKeys.Assign(Categories, Numbers);
     }
 
     private FieldViewModel Field(FieldGroup group, string name) => new(group, name, _status, freeze: _freeze);
@@ -177,6 +178,9 @@ public sealed partial class PlayerEditorViewModel : ObservableObject
     // ---- Freezing ------------------------------------------------------------------------------
 
     public bool CanFreeze => _freeze is not null;
+
+    /// <summary>Puts a remembered lock back on the field it names; false when this person has no such field.</summary>
+    public bool RestoreFreeze(string key, byte[] value) => FreezeKeys.Restore(Categories, Numbers, key, value);
 
     /// <summary>Locks every attribute on the Technical, Mental, Physical, Goalkeeping and hidden tabs at its current value.</summary>
     [RelayCommand]

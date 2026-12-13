@@ -78,6 +78,18 @@ public sealed partial class FieldViewModel : ObservableObject
 
     public bool CanFreeze => _freeze is not null;
 
+    /// <summary>Names this field within its person for saved locks; set by the editor once all fields exist.</summary>
+    public string FreezeKey { get; set; } = "";
+
+    /// <summary>Locks this field at a remembered value (the next timer tick writes it if the game holds something else).</summary>
+    public bool RestoreFrozen(byte[] value)
+    {
+        if (_freeze is null || value.Length != 1) return false;
+        _freeze.List.Restore(_freeze.Memory, _group.AddressOf(Name), value, FreezeKey, _freeze.IsCurrent, _freeze.Owner);
+        SyncFrozen();
+        return true;
+    }
+
     /// <summary>True while the value is locked: the editor puts it back whenever the game changes it.</summary>
     [ObservableProperty] private bool _frozen;
 
@@ -87,7 +99,7 @@ public sealed partial class FieldViewModel : ObservableObject
         try
         {
             nint address = _group.AddressOf(Name);
-            if (value) _freeze.List.Freeze(_freeze.Memory, address, 1, DisplayName, _freeze.IsCurrent);
+            if (value) _freeze.List.Freeze(_freeze.Memory, address, 1, FreezeKey, _freeze.IsCurrent, _freeze.Owner);
             else _freeze.List.Unfreeze(address);
         }
         catch (Exception ex)
