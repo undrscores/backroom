@@ -8,6 +8,7 @@ public partial class SquadWindow : Window
     public SquadWindow(string club, SquadReport report, string symbol, double rate)
     {
         InitializeComponent();
+        Themes.Style(this);
         string Money(long pounds) => $"{symbol}{Math.Round(pounds * rate):N0}";
 
         Title = $"Squad overview: {club}";

@@ -69,4 +69,11 @@ public class SettingsHardeningTests : IDisposable
         Assert.Null(new UserSettings { WindowLeft = double.PositiveInfinity, WindowTop = 5 }.Sanitized().WindowLeft);
         Assert.Null(new UserSettings().WindowLeft);
     }
+
+    [Fact]
+    public void A_settings_file_without_a_theme_gets_the_default_one()
+    {
+        var settings = System.Text.Json.JsonSerializer.Deserialize<UserSettings>("""{"Theme":null}""")!.Sanitized();
+        Assert.Equal("Backroom Dark", settings.Theme);
+    }
 }

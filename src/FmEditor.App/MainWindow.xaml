@@ -4,7 +4,7 @@
         xmlns:vm="clr-namespace:FmEditor.App.ViewModels"
         xmlns:app="clr-namespace:FmEditor.App"
         Title="Backroom - live editor for FM27" Width="1640" Height="900" MinWidth="1100" MinHeight="640"
-        Background="{StaticResource Bg}">
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}">
 
     <Window.DataContext>
         <vm:MainViewModel/>
@@ -16,7 +16,7 @@
         <app:ModeEqualsConverter x:Key="ModeEquals"/>
 
         <Style x:Key="Label" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Margin" Value="0,0,0,3"/>
         </Style>
@@ -28,18 +28,19 @@
 
         <!-- Segmented Players / Staff switch -->
         <Style x:Key="Segment" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="B" Padding="18,6" Background="{StaticResource PanelAlt}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <Border x:Name="B" Padding="18,6" Background="{DynamicResource PanelAlt}" BorderBrush="{DynamicResource Border}" BorderThickness="1">
                             <ContentPresenter HorizontalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="B" Property="Background" Value="{StaticResource Accent}"/>
-                                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="B" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -55,7 +56,7 @@
                     <ControlTemplate TargetType="TabControl">
                         <DockPanel>
                             <WrapPanel DockPanel.Dock="Top" IsItemsHost="True"/>
-                            <Border BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="1">
                                 <ContentPresenter ContentSource="SelectedContent"/>
                             </Border>
                         </DockPanel>
@@ -64,7 +65,7 @@
             </Setter>
             <Setter Property="IsSynchronizedWithCurrentItem" Value="True"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="ItemContainerStyle">
                 <Setter.Value>
                     <Style TargetType="TabItem">
@@ -76,7 +77,7 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="B" Property="Background" Value="{StaticResource PanelAlt}"/>
+                                            <Setter TargetName="B" Property="Background" Value="{DynamicResource PanelAlt}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -96,13 +97,13 @@
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
                             <ItemsControl ItemsSource="{Binding Fields}">
                                 <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><UniformGrid Columns="2" VerticalAlignment="Top"/></ItemsPanelTemplate>
+                                    <ItemsPanelTemplate><WrapPanel VerticalAlignment="Top"/></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid Margin="4,5" ToolTip="{Binding Tooltip}">
+                                        <Grid Width="340" Margin="4,5" ToolTip="{Binding Tooltip}">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="150"/>
+                                                <ColumnDefinition Width="140"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="44"/>
                                                 <ColumnDefinition Width="Auto"/>
@@ -112,7 +113,7 @@
                                                     Value="{Binding Value}" VerticalAlignment="Center" Margin="8,0"/>
                                             <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
                                                      HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
-                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
+                                                     <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -134,34 +135,34 @@
                     </StackPanel>
                     <StackPanel>
                         <TextBlock Text="{Binding FullName}" FontSize="24" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding Details}" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                         <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12" ToolTip="Estimated from key and preferable attributes; Refresh re-scores after edits">
-                            <Run Text="Best roles: " Foreground="{StaticResource Muted}"/><Run Text="{Binding RolesText, Mode=OneWay}" Foreground="{StaticResource Accent}"/>
+                            <Run Text="Best roles: " Foreground="{DynamicResource Muted}"/><Run Text="{Binding RolesText, Mode=OneWay}" Foreground="{DynamicResource Accent}"/>
                         </TextBlock>
                     </StackPanel>
                 </DockPanel>
 
                 <Expander DockPanel.Dock="Top" Header="Ability, reputation, height, fitness and happiness" IsExpanded="{Binding DataContext.NumbersOpen, RelativeSource={RelativeSource AncestorType=Window}}">
-                <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
+                <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
                     <ItemsControl ItemsSource="{Binding Numbers}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="4,4" ToolTip="{Binding Note}">
+                                <Grid Width="330" Margin="4,4" ToolTip="{Binding Note}">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="140"/>
-                                        <ColumnDefinition Width="60"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="60"/>
+                                        <ColumnDefinition Width="130"/>
+                                        <ColumnDefinition Width="*" MinWidth="60"/>
+                                        <ColumnDefinition Width="64"/>
+                                        <ColumnDefinition Width="30"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
                                     <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value, Delay=150}"
                                             IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
                                     <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
                                              HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
-                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
+                                                     <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -173,7 +174,7 @@
                 <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Injuries}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="Heal" Command="{Binding HealCommand}"
                                             ToolTip="Cut this injury to a few days; press Continue in FM to clear it"/>
@@ -200,10 +201,10 @@
 
                 <!-- Personality: FM's label (estimated) and a way to pick one -->
                 <Expander DockPanel.Dock="Top" Header="Personality type" IsExpanded="{Binding DataContext.PersonalityOpen, RelativeSource={RelativeSource AncestorType=Window}}">
-                <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,8">
+                <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,8">
                     <StackPanel>
                         <TextBlock FontSize="12" TextWrapping="Wrap" ToolTip="Worked out from the published label rules; FM decides the real label itself. Refresh re-checks after edits.">
-                            <Run Text="Personality (estimated): " Foreground="{StaticResource Muted}"/><Run Text="{Binding PersonalityEstimate, Mode=OneWay}" Foreground="{StaticResource Accent}" FontWeight="SemiBold"/>
+                            <Run Text="Personality (estimated): " Foreground="{DynamicResource Muted}"/><Run Text="{Binding PersonalityEstimate, Mode=OneWay}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold"/>
                         </TextBlock>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                             <ComboBox Width="220" Height="28" ItemsSource="{Binding PersonalityTypeNames}" SelectedItem="{Binding SelectedPersonalityType}"/>
@@ -214,7 +215,7 @@
                 </Border>
                 </Expander>
 
-                <TextBlock DockPanel.Dock="Bottom" Margin="0,10,0,0" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                <TextBlock DockPanel.Dock="Bottom" Margin="0,10,0,0" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
                            Text="Changes are written to the game immediately. Reopen the player's screen in FM to see them. Displayed attribute values can differ by ±1 in game. Test on a copy of your save."/>
 
                 <TabControl ItemsSource="{Binding Categories}" Style="{StaticResource FieldTabs}"/>
@@ -237,7 +238,7 @@
 
         <!-- ===== Contract panel (used inside both editors) ===== -->
         <DataTemplate DataType="{x:Type vm:ContractViewModel}">
-            <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
+            <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
                 <StackPanel>
                     <TextBlock Text="Contract" FontWeight="SemiBold" Margin="4,0,0,6"/>
                     <WrapPanel>
@@ -268,13 +269,13 @@
 
         <!-- ===== Mass edit panel ===== -->
         <DataTemplate DataType="{x:Type vm:MassEditViewModel}">
-            <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="12,10" Margin="10,0,10,8">
+            <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="12,10" Margin="10,0,10,8">
                 <StackPanel>
                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="140"/>
                             <ColumnDefinition Width="86"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,6,0">
@@ -290,7 +291,7 @@
                             <TextBox Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged, Delay=250}"/>
                         </StackPanel>
                     </Grid>
-                    <TextBlock Text="{Binding Preview}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,8" FontSize="12"/>
+                    <TextBlock Text="{Binding Preview}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,8" FontSize="12"/>
                     <StackPanel Orientation="Horizontal">
                         <Button Style="{StaticResource AccentButton}" Content="{Binding ApplyLabel}" Command="{Binding ApplyCommand}" Margin="0,0,8,0"/>
                         <Button Content="Undo last mass edit" Command="{Binding UndoCommand}" ToolTip="Put back every value changed by the last mass edit." IsEnabled="{Binding CanUndo}"/>
@@ -303,17 +304,17 @@
         <DataTemplate x:Key="NumberRow" DataType="{x:Type vm:NumberFieldViewModel}">
             <Grid Margin="4,4" ToolTip="{Binding Note}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="60"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="*" MinWidth="80"/>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="30"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
                 <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value, Delay=150}"
                         IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
                 <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
                          HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
-                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
+                                                     <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
             </Grid>
         </DataTemplate>
 
@@ -327,17 +328,17 @@
                     </StackPanel>
                     <StackPanel>
                         <TextBlock Text="{Binding Name}" FontSize="24" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding Details}" Foreground="{StaticResource Muted}" Margin="0,2,0,0"/>
+                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0"/>
                     </StackPanel>
                 </DockPanel>
-                <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="14,8" Margin="0,0,0,10">
+                <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="14,8" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="Reputation" FontWeight="SemiBold" Margin="4,0,0,2"/>
                         <ItemsControl ItemsSource="{Binding Numbers}" ItemTemplate="{StaticResource NumberRow}"/>
                     </StackPanel>
                 </Border>
 
-                <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="14,8" Margin="0,0,0,10">
+                <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="14,8" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="Facilities" FontWeight="SemiBold" Margin="4,0,0,2"/>
                         <ItemsControl ItemsSource="{Binding Facilities}" ItemTemplate="{StaticResource NumberRow}"/>
@@ -347,7 +348,7 @@
                 </Border>
 
 
-                <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="14,12" Margin="0,0,0,10">
+                <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="14,12" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="Overall balance" FontWeight="SemiBold"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,8">
@@ -365,7 +366,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="14,12" Margin="0,0,0,10">
+                <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="14,12" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="Transfer budget" FontWeight="SemiBold"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,12">
@@ -389,7 +390,7 @@
                     </StackPanel>
                 </Border>
 
-                <TextBlock Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap"
+                <TextBlock Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap"
                            Text="The scouting budget is left alone. Changes are written to the game immediately; reopen the Finances page in FM to see them. Test on a copy of your save."/>
             </StackPanel>
         </DataTemplate>
@@ -404,16 +405,16 @@
                     </StackPanel>
                     <StackPanel>
                         <TextBlock Text="{Binding FullName}" FontSize="24" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding Details}" Foreground="{StaticResource Muted}" Margin="0,2,0,0"/>
+                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0"/>
                     </StackPanel>
                 </DockPanel>
-                <Border DockPanel.Dock="Top" Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
-                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                <Border DockPanel.Dock="Top" Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
                                Text="Staff attributes use FM's 1–20 scale (FM shows them as words, e.g. 12–14 = Good, 19–20 = Outstanding). The Unmapped tab holds bytes FM doesn't show."/>
                 </Border>
                 <ContentControl DockPanel.Dock="Top" Content="{Binding Contract}"/>
                 <Expander DockPanel.Dock="Top" Header="Reputation">
-                    <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
+                    <Border Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
                         <ItemsControl ItemsSource="{Binding Numbers}" ItemTemplate="{StaticResource NumberRow}"/>
                     </Border>
                 </Expander>
@@ -426,7 +427,7 @@
                 </WrapPanel>
 
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                    <TextBlock Text="Personality:" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,6"/>
+                    <TextBlock Text="Personality:" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,8,6"/>
                     <ItemsControl ItemsSource="{Binding PersonalityPresetNames}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
@@ -444,37 +445,31 @@
         </DataTemplate>
     </Window.Resources>
 
-    <DockPanel Background="{StaticResource Bg}">
+    <DockPanel Background="{DynamicResource Bg}">
         <!-- Top bar -->
-        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="12,10">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="12,10">
             <DockPanel>
                 <Button DockPanel.Dock="Left" Content="Attach to FM27" Style="{StaticResource AccentButton}" Command="{Binding AttachCommand}"/>
                 <TextBlock DockPanel.Dock="Left" Text="Backroom" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" Margin="12,0"/>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding HasFrozen, Converter={StaticResource Visible}}">
                     <TextBlock Text="🔒" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding FrozenText}" Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding FrozenText}" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                    <Button Content="List…" Click="ShowFrozen" Margin="8,0,0,0" ToolTip="See every frozen value and release them one by one"/>
                     <Button Content="Unfreeze all" Command="{Binding UnfreezeEverythingCommand}" Margin="8,0,0,0" ToolTip="Release every frozen value, for everyone"/>
                 </StackPanel>
+                <Button DockPanel.Dock="Right" Content="⚙ Settings" Command="{Binding ToggleSettingsCommand}" Margin="12,0,0,0"
+                        ToolTip="Theme, currency, in-game date, zoom and options" AutomationProperties.Name="Settings"/>
                 <Button DockPanel.Dock="Right" Content="Changes…" Click="ShowChanges" Margin="12,0,0,0" ToolTip="Everything edited since you attached, with one-click revert"/>
-                <CheckBox DockPanel.Dock="Right" Content="Experimental" IsChecked="{Binding Experimental}" Margin="12,0,0,0" VerticalAlignment="Center"
-                          ToolTip="Show extra contract editing: bonuses, yearly wage rise, relegation wage drop and wage clauses"/>
-                <CheckBox DockPanel.Dock="Right" Content="Auto-attach" IsChecked="{Binding AutoAttach}" Margin="12,0,0,0" VerticalAlignment="Center"
-                          ToolTip="Connect by itself when FM27 has a save loaded, and again after you load another"/>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0"
-                            ToolTip="Estimated from the newest contract in the save. Correct it if it is off; ages use this date.">
-                    <TextBlock Text="In-game date" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBox Width="90" AutomationProperties.Name="In-game date" Text="{Binding GameDateText, UpdateSourceTrigger=LostFocus}"/>
-                </StackPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0"
-                            ToolTip="Pick the currency set in FM's preferences. All wages and balances are then shown and typed in it.">
-                    <TextBlock Text="Currency" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <ComboBox Width="170" Height="28" AutomationProperties.Name="Display currency" ItemsSource="{Binding CurrencyOptions}" SelectedItem="{Binding SelectedCurrency}"/>
-                </StackPanel>
-                <TextBlock Text="{Binding Status}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" HorizontalAlignment="Right"/>
+                <TextBlock Text="live editor for FM27" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
 
+        <!-- Status bar: the full message, never cut off -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="14,6">
+            <TextBlock Text="{Binding Status}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" AutomationProperties.Name="Status"/>
+        </Border>
+
+        <Grid>
         <Grid x:Name="MainGrid" Margin="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ListColumn" Width="860" MinWidth="560"/>
@@ -483,7 +478,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- ============ Lists ============ -->
-            <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="6">
+            <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,10,10,0">
                         <RadioButton Style="{StaticResource Segment}" Content="Players" GroupName="Mode"
@@ -567,7 +562,7 @@
                     <!-- My club and shortlist (players and staff) -->
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,2,10,2"
                                 Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
-                        <TextBlock Text="My club" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="My club" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <ComboBox Width="240" Height="28" AutomationProperties.Name="My club" ItemsSource="{Binding ClubNames}" SelectedItem="{Binding SelectedMyClub}"
                                   ToolTip="The club you manage. Open the list and start typing to jump to it.">
                             <ComboBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ComboBox.ItemsPanel>
@@ -598,35 +593,26 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,10,2">
-                        <ComboBox Width="190" Height="26" IsEditable="True" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}"
-                                  Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type a name and click Save preset, or pick one to apply it"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Save preset" Command="{Binding SavePresetCommand}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Delete" Command="{Binding DeletePresetCommand}"/>
-                    </StackPanel>
-
-                    <WrapPanel DockPanel.Dock="Top" Margin="10,4,10,6">
-                        <Button Style="{StaticResource SmallButton}" Content="Wonderkids (≤19, PA 150+)" Command="{Binding WonderkidsCommand}" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Clear filters" Command="{Binding ClearFiltersCommand}" ToolTip="Clear every filter, the search box and the shortlist and my-club toggles (Esc)."/>
-                        <Button Style="{StaticResource SmallButton}" Content="Shortlist all shown" Command="{Binding ShortlistAllShownCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Clear shortlist" Command="{Binding ClearShortlistCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Export shortlist" Command="{Binding ExportShortlistCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Import shortlist" Command="{Binding ImportShortlistCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
+                    <WrapPanel DockPanel.Dock="Top" Margin="10,6,10,8">
+                        <Button Style="{StaticResource SmallButton}" Content="Wonderkids" Command="{Binding WonderkidsCommand}" ToolTip="Players aged 19 or under with potential ability 150+"
+                                Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="{Binding AttributeButtonLabel}" Command="{Binding ToggleAttributeFiltersCommand}"
                                 ToolTip="Only show players with at least these attribute values" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Columns…" Click="ChooseColumns"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Squad…" Click="ShowSquad" ToolTip="Wage bill, ages, expiring contracts and cover for your club"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Mass edit…" Command="{Binding ToggleMassEditCommand}"
-                                ToolTip="Change one thing for everyone in the list below, e.g. +1 to all technical attributes of the players you filtered"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Export CSV" Command="{Binding ExportCsvCommand}"
-                                ToolTip="Export this list, with all attributes, to a spreadsheet"
-                                Visibility="{Binding CanExport, Converter={StaticResource Visible}}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Clear filters" Command="{Binding ClearFiltersCommand}" ToolTip="Clear every filter, the search box and the shortlist and my-club toggles (Esc)."/>
+                        <ComboBox Width="170" Height="26" Margin="6,0,6,6" IsEditable="True" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}"
+                                  Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filter preset" ToolTip="Type a name and click Save preset, or pick one to apply it"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Save preset" Command="{Binding SavePresetCommand}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Delete" Command="{Binding DeletePresetCommand}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Shortlist ▾" Click="ShowShortlistMenu" Margin="12,0,6,6"
+                                ToolTip="Shortlist everyone shown, clear it, export or import" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Tools ▾" Click="ShowToolsMenu"
+                                ToolTip="Columns, squad overview, mass edit and CSV export"/>
                     </WrapPanel>
 
                     <ContentControl DockPanel.Dock="Top" Content="{Binding MassEdit}"
                                     Visibility="{Binding ShowMassEdit, Converter={StaticResource Visible}}"/>
 
-                    <TextBlock DockPanel.Dock="Bottom" Margin="10,4,10,8" Foreground="{StaticResource Muted}" FontSize="11" Text="{Binding ListCountText}"/>
+                    <TextBlock DockPanel.Dock="Bottom" Margin="10,4,10,8" Foreground="{DynamicResource Muted}" FontSize="11" Text="{Binding ListCountText}"/>
 
                     <Grid>
                         <DataGrid AutomationProperties.Name="Players" x:Name="PlayerList" SelectionMode="Extended" Style="{StaticResource List}" ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
@@ -676,9 +662,9 @@
                           ResizeBehavior="PreviousAndNext" Cursor="SizeWE" ToolTip="Drag to resize the list and the editor"/>
 
             <!-- ============ Editor ============ -->
-            <Border Grid.Column="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="6">
+            <Border Grid.Column="2" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6">
                 <Grid>
-                    <TextBlock Text="Select someone to edit." Foreground="{StaticResource Muted}"
+                    <TextBlock Text="Select someone to edit." Foreground="{DynamicResource Muted}"
                                HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -714,6 +700,43 @@
                         </ScrollViewer>
                     </DockPanel>
                 </Grid>
+            </Border>
+        </Grid>
+            <!-- Settings, shown over the lists -->
+            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,16,0" Width="340" Padding="16" CornerRadius="8"
+                    Background="{DynamicResource PanelAlt}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                    Visibility="{Binding SettingsOpen, Converter={StaticResource Visible}}">
+                <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.45"/></Border.Effect>
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Content="✕" Padding="8,2" Command="{Binding ToggleSettingsCommand}" AutomationProperties.Name="Close settings"/>
+                        <TextBlock Text="Settings" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+
+                    <TextBlock Style="{StaticResource Label}" Text="Theme"/>
+                    <ComboBox Height="28" Margin="0,0,0,12" AutomationProperties.Name="Colour theme" ItemsSource="{Binding ThemeNames}" SelectedItem="{Binding SelectedTheme}"/>
+
+                    <TextBlock Style="{StaticResource Label}" Text="Currency"
+                               ToolTip="Pick the currency set in FM's preferences. All wages and balances are then shown and typed in it."/>
+                    <ComboBox Height="28" Margin="0,0,0,12" AutomationProperties.Name="Display currency" ItemsSource="{Binding CurrencyOptions}" SelectedItem="{Binding SelectedCurrency}"/>
+
+                    <TextBlock Style="{StaticResource Label}" Text="In-game date (ages use this)"
+                               ToolTip="Estimated from the newest contract in the save. Correct it if it is off."/>
+                    <TextBox Width="120" HorizontalAlignment="Left" Margin="0,0,0,12" AutomationProperties.Name="In-game date" Text="{Binding GameDateText, UpdateSourceTrigger=LostFocus}"/>
+
+                    <TextBlock Style="{StaticResource Label}" Text="Size (Ctrl +, Ctrl -, Ctrl 0)"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <Button Content="−" Click="ZoomOut" Padding="12,3" Margin="0" AutomationProperties.Name="Smaller"/>
+                        <TextBlock x:Name="ZoomLabel" Width="60" TextAlignment="Center" VerticalAlignment="Center" Text="100%"/>
+                        <Button Content="+" Click="ZoomIn" Padding="12,3" Margin="0" AutomationProperties.Name="Larger"/>
+                        <Button Content="Reset" Click="ZoomReset" Margin="12,0,0,0"/>
+                    </StackPanel>
+
+                    <CheckBox Content="Attach automatically" IsChecked="{Binding AutoAttach}" Margin="0,0,0,8"
+                              ToolTip="Connect by itself when FM27 has a save loaded, and again after you load another"/>
+                    <CheckBox Content="Experimental contract editing" IsChecked="{Binding Experimental}"
+                              ToolTip="Show extra contract editing: bonuses, yearly wage rise, relegation wage drop and wage clauses"/>
+                </StackPanel>
             </Border>
         </Grid>
     </DockPanel>

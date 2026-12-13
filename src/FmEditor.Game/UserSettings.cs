@@ -16,6 +16,9 @@ public sealed class UserSettings
     public HashSet<string> PlayerShortlist { get; set; } = [];
     public HashSet<string> StaffShortlist { get; set; } = [];
 
+    /// <summary>Name of the colour scheme.</summary>
+    public string Theme { get; set; } = "Backroom Dark";
+
     public string Mode { get; set; } = "Players";
     /// <summary>Filter boxes by name; anything missing keeps its default.</summary>
     public Dictionary<string, string> Filters { get; set; } = [];
@@ -83,6 +86,7 @@ public sealed class UserSettings
     {
         MyClub ??= "";
         Mode ??= "Players";
+        Theme ??= "Backroom Dark";
         PlayerShortlist ??= [];
         StaffShortlist ??= [];
         Filters ??= [];

@@ -60,6 +60,16 @@ public sealed class FreezeList
         }
     }
 
+    /// <summary>Releases the lock on the field <paramref name="label"/> of <paramref name="owner"/>.</summary>
+    public bool Unfreeze(string owner, string label)
+    {
+        lock (_entries)
+        {
+            var hit = _entries.Values.FirstOrDefault(e => e.Owner == owner && e.Label == label);
+            return hit is not null && Unfreeze(hit.Address);
+        }
+    }
+
     public void Clear()
     {
         lock (_entries)

@@ -54,6 +54,7 @@ public sealed partial class MainViewModel
         _shortlistOnly = Get("shortlistOnly") == "true";
         _autoAttach = Settings.AutoAttach;
         _experimental = Settings.Experimental;
+        _selectedTheme = Themes.Find(Settings.Theme).Name;
         _clubNames = Settings.MyClub.Length > 0 ? [NoClub, Settings.MyClub] : [NoClub];
         _selectedMyClub = Settings.MyClub.Length > 0 ? Settings.MyClub : NoClub;
         if (Enum.TryParse(Settings.Mode, out ViewMode mode)) _mode = mode;
@@ -247,6 +248,24 @@ public sealed partial class MainViewModel
     /// <summary>Turns on the extra contract editing (bonuses, wage rise, relegation drop).</summary>
     [ObservableProperty] private bool _experimental;
     partial void OnExperimentalChanged(bool value) => SaveSettings();
+
+    /// <summary>The settings panel (theme, currency, date, size, options) is open.</summary>
+    [ObservableProperty] private bool _settingsOpen;
+
+    [RelayCommand]
+    private void ToggleSettings() => SettingsOpen = !SettingsOpen;
+
+    public IReadOnlyList<string> ThemeNames => Themes.Names;
+
+    /// <summary>The colour scheme; changing it recolours every open window at once.</summary>
+    [ObservableProperty] private string _selectedTheme = Themes.Default;
+
+    partial void OnSelectedThemeChanged(string value)
+    {
+        Themes.Use(value);
+        Settings.Theme = Themes.CurrentName;
+        SaveSettings();
+    }
 
     private bool _watching;
     private bool MassEditRunning => new[] { _massPlayers, _massStaff, _massClubs }.Any(m => m?.IsBusy == true);
