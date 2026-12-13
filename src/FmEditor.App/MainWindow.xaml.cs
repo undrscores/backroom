@@ -21,6 +21,7 @@ public partial class MainWindow : Window
         _model = (MainViewModel)DataContext;
 
         RestoreWindow();
+        ApplyZoom();
         KeepSorting(PlayerList, "Players");
         KeepSorting(StaffList, "Staff");
         KeepSorting(ClubList, "Clubs");

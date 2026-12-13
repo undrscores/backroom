@@ -44,6 +44,9 @@ public partial class MainWindow
         else if ((control && e.Key == Key.Y || Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.Z)
                  && e.OriginalSource is not TextBox { CanRedo: true })
             _model.RedoLastEdit();
+        else if (control && e.Key is Key.OemPlus or Key.Add) Zoom(0.1);
+        else if (control && e.Key is Key.OemMinus or Key.Subtract) Zoom(-0.1);
+        else if (control && e.Key is Key.D0 or Key.NumPad0) Zoom(0, reset: true);
         else if (e.Key == Key.F5)
             _model.RefreshEditor();
         else if (e.Key == Key.Escape && e.OriginalSource is not (ComboBox or ComboBoxItem))
@@ -133,6 +136,18 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         Add("Show changes…", () => ShowChanges(this, new RoutedEventArgs()));
     }
+
+    /// <summary>Scales the whole interface (Ctrl + / Ctrl - / Ctrl 0) and remembers it.</summary>
+    private void Zoom(double change, bool reset = false)
+    {
+        double zoom = reset ? 1 : Math.Round(Math.Clamp(_model.Settings.Zoom + change, 0.7, 1.8), 1);
+        _model.Settings.Zoom = zoom;
+        ApplyZoom();
+        _model.Status = $"Zoom {zoom:P0}. Ctrl+0 resets it.";
+    }
+
+    private void ApplyZoom() =>
+        ((FrameworkElement)Content).LayoutTransform = new System.Windows.Media.ScaleTransform(_model.Settings.Zoom, _model.Settings.Zoom);
 
     private static MenuItem MenuAction(string header, Action action)
     {

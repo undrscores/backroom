@@ -22,6 +22,8 @@ public sealed class UserSettings
     public double WindowWidth { get; set; }
     public double WindowHeight { get; set; }
     public bool WindowMaximized { get; set; }
+    /// <summary>Interface scale, 1 = normal.</summary>
+    public double Zoom { get; set; } = 1;
 
     public double ListWidth { get; set; }
     /// <summary>"List:Header" of columns the user switched off.</summary>
