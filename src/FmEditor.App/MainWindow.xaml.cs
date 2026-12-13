@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Themes.Style(this);
         _model = (MainViewModel)DataContext;
 
         RestoreWindow();
@@ -138,8 +139,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Developer aid for automated UI checks. Only active when FMEDITOR_SNAPSHOT_DIR is set:
-    /// creating "&lt;dir&gt;\snap.request" makes the newest window render itself to "&lt;dir&gt;\snap.png".
+    /// Developer aid for automated UI checks. Only active when FMEDITOR_SNAPSHOT_DIR is set: the window opens off screen
+    /// (so nothing can click it by accident) and creating "&lt;dir&gt;\snap.request" makes the newest window render itself
+    /// to "&lt;dir&gt;\snap.png". The request file may hold lines such as theme=Nord, mode=Staff, select=first, settings=open.
     /// (Normal screen capture can't see GPU-rendered WPF content reliably.)
     /// </summary>
     private void StartSnapshotHook()
@@ -147,26 +149,60 @@ public partial class MainWindow : Window
         var dir = Environment.GetEnvironmentVariable("FMEDITOR_SNAPSHOT_DIR");
         if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
 
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        (Left, Top) = (-4000, 0);
+        ShowActivated = false;
+        ShowInTaskbar = false;
+
         var request = Path.Combine(dir, "snap.request");
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        bool rendering = false;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         timer.Tick += (_, _) =>
         {
+            if (rendering)
+            {
+                rendering = false;
+                Render(dir);
+                return;
+            }
             if (!File.Exists(request)) return;
+            var lines = File.ReadAllLines(request);
             File.Delete(request);
-
-            var window = Application.Current.Windows.OfType<Window>().Last(w => w.IsVisible);
-            var content = (FrameworkElement)window.Content;
-            var dpi = VisualTreeHelper.GetDpi(window);
-            var bitmap = new RenderTargetBitmap(
-                (int)(content.ActualWidth * dpi.DpiScaleX), (int)(content.ActualHeight * dpi.DpiScaleY),
-                dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
-            bitmap.Render(content);
-
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(bitmap));
-            using var file = File.Create(Path.Combine(dir, "snap.png"));
-            encoder.Save(file);
+            foreach (var line in lines)
+            {
+                var parts = line.Split('=', 2);
+                if (parts.Length != 2) continue;
+                switch (parts[0].Trim(), parts[1].Trim())
+                {
+                    case ("theme", var name): _model.SelectedTheme = name; break;
+                    case ("mode", var mode) when Enum.TryParse(mode, out ViewMode m): _model.Mode = m; break;
+                    case ("settings", var s): _model.SettingsOpen = s == "open"; break;
+                    case ("select", "first"):
+                        if (_model.Mode == ViewMode.Staff) _model.SelectedStaff = _model.Staff.FirstOrDefault();
+                        else if (_model.Mode == ViewMode.Players) _model.SelectedPlayer = _model.Players.FirstOrDefault();
+                        else _model.SelectedClub = _model.Clubs.FirstOrDefault();
+                        break;
+                    case ("search", var text): _model.SearchText = text; break;
+                }
+            }
+            rendering = true; // give the window a moment to lay out, then draw it on the next tick
         };
         timer.Start();
+    }
+
+    private static void Render(string dir)
+    {
+        var window = Application.Current.Windows.OfType<Window>().Last(w => w.IsVisible);
+        var content = (FrameworkElement)window.Content;
+        var dpi = VisualTreeHelper.GetDpi(window);
+        var bitmap = new RenderTargetBitmap(
+            (int)(content.ActualWidth * dpi.DpiScaleX), (int)(content.ActualHeight * dpi.DpiScaleY),
+            dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        bitmap.Render(content);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(Path.Combine(dir, "snap.png"));
+        encoder.Save(file);
     }
 }

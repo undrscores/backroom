@@ -11,6 +11,7 @@ public partial class FrozenWindow : Window
     public FrozenWindow(MainViewModel model)
     {
         InitializeComponent();
+        Themes.Style(this);
         _model = model;
     }
 

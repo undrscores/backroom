@@ -11,6 +11,7 @@ public partial class ChangesWindow : Window
     public ChangesWindow(MainViewModel model)
     {
         InitializeComponent();
+        Themes.Style(this);
         _model = model;
     }
 

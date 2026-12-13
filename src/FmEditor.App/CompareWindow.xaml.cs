@@ -10,6 +10,7 @@ public partial class CompareWindow : Window
     public CompareWindow(string left, string right, IReadOnlyList<CompareRow> rows)
     {
         InitializeComponent();
+        Themes.Style(this);
         _rows = rows;
         LeftColumn.Header = left;
         RightColumn.Header = right;

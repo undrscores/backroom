@@ -16,6 +16,7 @@ public partial class MainWindow
     private void SetUpTools()
     {
         PreviewKeyDown += OnShortcut;
+        SearchBox.PreviewKeyDown += FocusListFromSearch;
 
         PlayerList.SelectionChanged += (_, _) => _model.SetSelection(PlayerList.SelectedItems.OfType<PlayerRow>().ToList());
         StaffList.SelectionChanged += (_, _) => _model.SetSelection(StaffList.SelectedItems.OfType<StaffRow>().ToList());
@@ -38,6 +39,10 @@ public partial class MainWindow
             SearchBox.Focus();
             SearchBox.SelectAll();
         }
+        else if (control && e.Key is Key.D1 or Key.D2 or Key.D3)
+            _model.Mode = e.Key switch { Key.D1 => ViewMode.Players, Key.D2 => ViewMode.Staff, _ => ViewMode.Clubs };
+        else if (control && e.Key == Key.OemComma)
+            _model.SettingsOpen = !_model.SettingsOpen;
         // A text box that still has typing to take back keeps its own Ctrl+Z.
         else if (control && e.Key == Key.Z && e.OriginalSource is not TextBox { CanUndo: true })
             _model.UndoLastEdit();
@@ -49,10 +54,57 @@ public partial class MainWindow
         else if (control && e.Key is Key.D0 or Key.NumPad0) Zoom(0, reset: true);
         else if (e.Key == Key.F5)
             _model.RefreshEditor();
+        else if (e.Key == Key.Escape && _model.SettingsOpen)
+            _model.SettingsOpen = false;
         else if (e.Key == Key.Escape && e.OriginalSource is not (ComboBox or ComboBoxItem))
             _model.ClearFiltersCommand.Execute(null);
         else
             return;
+        e.Handled = true;
+    }
+
+
+    // ---- Drop-down menus on the list toolbar ------------------------------------------------------
+
+    private UIElement? _menuAnchor;
+
+    private void OpenMenu(object sender, params (string Header, Action Action, string? Tip)[] items)
+    {
+        var anchor = (UIElement)sender;
+        _menuAnchor = anchor;
+        var menu = new ContextMenu { PlacementTarget = anchor, Placement = PlacementMode.Bottom };
+        foreach (var (header, action, tip) in items)
+        {
+            var item = MenuAction(header, action);
+            if (tip is not null) item.ToolTip = tip;
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    private void ShowShortlistMenu(object sender, RoutedEventArgs e) => OpenMenu(sender,
+        ("Shortlist all shown", () => _model.ShortlistAllShownCommand.Execute(null), "Add everyone currently in the list to your shortlist"),
+        ("Clear shortlist", () => _model.ClearShortlistCommand.Execute(null), null),
+        ("Export shortlist…", () => _model.ExportShortlistCommand.Execute(null), null),
+        ("Import shortlist…", () => _model.ImportShortlistCommand.Execute(null), null));
+
+    private void ShowToolsMenu(object sender, RoutedEventArgs e) => OpenMenu(sender,
+        ("Columns…", () => ChooseColumns(_menuAnchor!, new RoutedEventArgs()), "Choose which columns the list shows"),
+        ("Squad overview…", () => ShowSquad(this, new RoutedEventArgs()), "Wage bill, ages, expiring contracts and cover for your club"),
+        ("Mass edit…", () => _model.ToggleMassEditCommand.Execute(null), "Change one thing for everyone in the list, e.g. +1 to all technical attributes of the players you filtered"),
+        ("Export list to CSV…", () => _model.ExportCsvCommand.Execute(null), "Export this list, with all attributes, to a spreadsheet"));
+
+    private DataGrid ActiveGrid => _model.Mode switch { ViewMode.Staff => StaffList, ViewMode.Clubs => ClubList, _ => PlayerList };
+
+    /// <summary>Down or Enter in the search box moves into the list, so you can search and then pick with the arrow keys.</summary>
+    private void FocusListFromSearch(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Down or Key.Enter)) return;
+        var grid = ActiveGrid;
+        if (grid.Items.Count == 0) return;
+        if (grid.SelectedIndex < 0) grid.SelectedIndex = 0;
+        grid.ScrollIntoView(grid.SelectedItem);
+        grid.Focus();
         e.Handled = true;
     }
 
@@ -146,8 +198,15 @@ public partial class MainWindow
         _model.Status = $"Zoom {zoom:P0}. Ctrl+0 resets it.";
     }
 
-    private void ApplyZoom() =>
+    private void ZoomIn(object sender, RoutedEventArgs e) => Zoom(0.1);
+    private void ZoomOut(object sender, RoutedEventArgs e) => Zoom(-0.1);
+    private void ZoomReset(object sender, RoutedEventArgs e) => Zoom(0, reset: true);
+
+    private void ApplyZoom()
+    {
         ((FrameworkElement)Content).LayoutTransform = new System.Windows.Media.ScaleTransform(_model.Settings.Zoom, _model.Settings.Zoom);
+        ZoomLabel.Text = _model.Settings.Zoom.ToString("P0");
+    }
 
     private static MenuItem MenuAction(string header, Action action)
     {

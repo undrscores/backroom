@@ -25,7 +25,8 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Auto-attach | Connects once a save has loaded, and again after you load another (can be turned off) | ✅ |
 | Remembered setup | Filters, sort order, window size and position, currency, your club and shortlist are kept between runs | ✅ |
 | Layout | Drag the divider; show or hide columns; fold the ability, contract and personality sections | ✅ |
-| Shortcuts | **Ctrl+F** search, **Esc** clear filters, **F5** re-read the person, **Ctrl+Z** undo and **Ctrl+Y** redo, **Ctrl +/-/0** zoom the interface | ✅ |
+| Shortcuts | **Ctrl+F** search (then **Down** or **Enter** moves into the list), **Ctrl+1/2/3** Players / Staff / Clubs, **Ctrl+,** settings, **Esc** clear filters, **F5** re-read the person, **Ctrl+Z** undo and **Ctrl+Y** redo, **Ctrl +/-/0** zoom the interface | ✅ |
+| Themes | Nine colour schemes (Backroom Dark and Light, Gruvbox Dark and Light, Tokyo Night, Rosé Pine and Rosé Pine Dawn, Catppuccin Mocha, Nord) in **Settings**. The choice applies at once to every window, including the title bar, and is remembered | ✅ |
 | Several at once | Ctrl/Shift-click rows to shortlist or mass edit just those; right-click for the row menu | ✅ |
 | Attribute filters | Only players with at least the values you set, e.g. Pace 15 and Finishing 14 | ✅ |
 | Copy attributes | Copy a player's attributes, positions and personality onto others | ✅ |

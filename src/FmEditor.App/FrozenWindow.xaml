@@ -1,14 +1,14 @@
 <Window x:Class="FmEditor.App.FrozenWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Frozen values" Width="700" Height="480" Background="{StaticResource Bg}"
+        Title="Frozen values" Width="700" Height="480" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
         WindowStartupLocation="CenterOwner">
-    <DockPanel Background="{StaticResource Bg}">
+    <DockPanel Background="{DynamicResource Bg}">
         <DockPanel DockPanel.Dock="Top" Margin="12">
             <Button DockPanel.Dock="Right" Content="Refresh" Click="RefreshList"/>
             <TextBlock x:Name="Count" VerticalAlignment="Center" TextWrapping="Wrap"/>
         </DockPanel>
-        <TextBlock DockPanel.Dock="Bottom" Margin="12,6,12,10" Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap"
+        <TextBlock DockPanel.Dock="Bottom" Margin="12,6,12,10" Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap"
                    Text="Frozen values are kept between sessions and put back on the same person (matched by ID and name) after you attach. A waiting lock belongs to someone who is not in the save you loaded."/>
         <DataGrid x:Name="List" Style="{StaticResource List}" AutomationProperties.Name="Frozen values">
             <DataGrid.Columns>

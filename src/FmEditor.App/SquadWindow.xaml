@@ -1,7 +1,7 @@
 <Window x:Class="FmEditor.App.SquadWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Squad overview" Width="760" Height="820" Background="{StaticResource Bg}"
+        Title="Squad overview" Width="760" Height="820" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
         WindowStartupLocation="CenterOwner">
     <Grid Margin="12">
         <Grid.RowDefinitions>
