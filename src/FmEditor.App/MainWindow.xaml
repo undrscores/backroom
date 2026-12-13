@@ -215,6 +215,20 @@
             </DockPanel>
         </DataTemplate>
 
+        <!-- One bonus or clause line (used for release clauses and the experimental bonuses) -->
+        <DataTemplate x:Key="AddonRow" DataType="{x:Type vm:AddonViewModel}">
+            <Grid Margin="4,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="32"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"/>
+                <TextBlock Grid.Column="2" Text="{Binding Suffix}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+            </Grid>
+        </DataTemplate>
+
         <!-- ===== Contract panel (used inside both editors) ===== -->
         <DataTemplate DataType="{x:Type vm:ContractViewModel}">
             <Border Background="{StaticResource PanelAlt}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
@@ -234,24 +248,13 @@
                             <Button Style="{StaticResource SmallButton}" Content="Wage ×2" Command="{Binding DoubleWageCommand}" Margin="0"/>
                         </StackPanel>
                     </WrapPanel>
-                    <TextBlock Text="Bonuses and clauses" FontWeight="SemiBold" Margin="4,8,0,4"
-                               Visibility="{Binding HasAddons, Converter={StaticResource Visible}}"/>
-                    <ItemsControl ItemsSource="{Binding Addons}" Visibility="{Binding HasAddons, Converter={StaticResource Visible}}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type vm:AddonViewModel}">
-                                <Grid Margin="4,0,0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="110"/>
-                                        <ColumnDefinition Width="32"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                    <TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding Suffix}" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding ReleaseClauses}" ItemTemplate="{StaticResource AddonRow}" Margin="0,4,0,0"/>
+                    <StackPanel Visibility="{Binding DataContext.Experimental, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Bonuses and clauses (experimental)" FontWeight="SemiBold" Margin="4,8,0,4"
+                                   Visibility="{Binding HasAddons, Converter={StaticResource Visible}}"/>
+                        <ItemsControl ItemsSource="{Binding Addons}" ItemTemplate="{StaticResource AddonRow}"
+                                      Visibility="{Binding HasAddons, Converter={StaticResource Visible}}"/>
+                    </StackPanel>
                     <TextBlock Style="{StaticResource Label}" Text="{Binding Note}" TextWrapping="Wrap" Margin="4,2,0,0"/>
                 </StackPanel>
             </Border>
@@ -438,6 +441,8 @@
                 <Button DockPanel.Dock="Left" Content="Attach to FM27" Style="{StaticResource AccentButton}" Command="{Binding AttachCommand}"/>
                 <TextBlock DockPanel.Dock="Left" Text="FM27 Live Editor" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" Margin="12,0"/>
                 <Button DockPanel.Dock="Right" Content="Changes…" Click="ShowChanges" Margin="12,0,0,0" ToolTip="Everything edited since you attached, with one-click revert"/>
+                <CheckBox DockPanel.Dock="Right" Content="Experimental" IsChecked="{Binding Experimental}" Margin="12,0,0,0" VerticalAlignment="Center"
+                          ToolTip="Show extra contract editing: bonuses, yearly wage rise, relegation wage drop and wage clauses"/>
                 <CheckBox DockPanel.Dock="Right" Content="Auto-attach" IsChecked="{Binding AutoAttach}" Margin="12,0,0,0" VerticalAlignment="Center"
                           ToolTip="Connect by itself when FM27 has a save loaded, and again after you load another"/>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0"

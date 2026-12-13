@@ -38,8 +38,8 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Undo | Exact per-session revert of every player/staff you opened | ✅ |
 | Staff | ~55k staff: list, search, edit 21 of 22 attributes (Coaching / Mental / Knowledge / Scouting / Medical tabs) and personality | ✅ Determination not located yet |
 | Contracts | Weekly wage (in the currency you pick in the top bar, or the club's own) and expiry date, for players and staff. Wage and "Expires by" in the list and filters; CSV export | ✅ confirmed in game (FM rounds the wage it displays) |
-| Bonuses and clauses | Contract panel: appearance fee, goal bonus, clean sheet bonus, unused substitute fee, landmark goal bonus, wage-after-N-games clauses, release clauses, yearly wage rise and relegation wage drop, in your display currency. Confirmed in game; FM shows the change after the next day passes. Existing entries only (adding or removing is not supported) | ✅ |
-| Release clauses | Minimum fee and relegation release clauses are editable in the Contract panel like the other bonuses | ✅ |
+| Bonuses and clauses | **Experimental** (tick it in the top bar): appearance fee, goal bonus, clean sheet bonus, unused substitute fee, landmark goal bonus, wage-after-N-games clauses, yearly wage rise and relegation wage drop in the Contract panel, in your display currency. Confirmed in game; FM shows the change after the next day passes. Existing entries only (adding or removing is not supported) | ✅ |
+| Release clauses | Minimum fee and relegation release clauses are editable in the Contract panel next to wage and expiry | ✅ |
 | Loyalty bonus, competition bonuses, squad number | Competition bonuses (second list) decoded but not editable; loyalty bonus and squad number not located | 🔜 |
 | Clubs | Clubs tab: search all clubs, see and edit the **overall balance** in the club's own currency (+1M / +10M / +100M / clear debt, exact revert). Confirmed in game | ✅ |
 | Transfer and wage budgets | Clubs tab: see and edit the **transfer budget** and **weekly wage budget**, with the current wage spend. Confirmed in game | ✅ |
