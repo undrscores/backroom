@@ -103,8 +103,9 @@ public class ContractTests
         Entry(2, -1, 5, 0x03);         // yearly wage rise 5%
         Entry(3, 162, 15, 0x0D);       // £162 after 15 league games
         Entry(4, 7, 0, 0x7777);        // a kind we don't know
+        Entry(5, 105030, 0xFFFF, 0x00); // minimum fee release clause (Clara Wibaut: shown as 120K)
         mem.WritePointer((nint)(ContractAt + layout.Contract["addons"]), (nint)ListAt);
-        mem.WritePointer((nint)(ContractAt + layout.Contract["addons"] + 8), (nint)(ListAt + 5 * 8));
+        mem.WritePointer((nint)(ContractAt + layout.Contract["addons"] + 8), (nint)(ListAt + 6 * 8));
         return c;
     }
 
@@ -112,7 +113,7 @@ public class ContractTests
     public void Reads_bonuses_and_clauses_and_skips_unknown_kinds()
     {
         var c = WithAddons(out _);
-        Assert.Equal(4, c.Addons.Count);
+        Assert.Equal(5, c.Addons.Count);
         var fee = c.Addons.Single(a => a.Type == AddonType.AppearanceFee);
         Assert.Equal(30, fee.Amount);
         Assert.Equal(35, c.ToDisplay(fee.Amount));   // £30 x 1.164 = €35, as FM showed
@@ -129,6 +130,8 @@ public class ContractTests
         Assert.Equal(60, c.Addons.Single(a => a.Type == AddonType.AppearanceFee).Amount);
         Assert.Equal(9, c.Addons.Single(a => a.Type == AddonType.YearlyWageRise).Param);
         Assert.Equal(100, c.Addons.Single(a => a.Type == AddonType.RelegationWageDrop).Param);
+        c.SetAddon(c.Addons.Single(a => a.Type == AddonType.MinimumFeeReleaseClause), 5_000_000);   // millions are fine
+        Assert.Equal(4_295_533, c.Addons.Single(a => a.Type == AddonType.MinimumFeeReleaseClause).Amount);
     }
 
     [Fact]

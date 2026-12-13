@@ -53,6 +53,7 @@ public sealed partial class MainViewModel
         _onlyMyClub = Get("onlyMyClub") == "true";
         _shortlistOnly = Get("shortlistOnly") == "true";
         _autoAttach = Settings.AutoAttach;
+        _experimental = Settings.Experimental;
         _clubNames = Settings.MyClub.Length > 0 ? [NoClub, Settings.MyClub] : [NoClub];
         _selectedMyClub = Settings.MyClub.Length > 0 ? Settings.MyClub : NoClub;
         if (Enum.TryParse(Settings.Mode, out ViewMode mode)) _mode = mode;
@@ -63,6 +64,7 @@ public sealed partial class MainViewModel
     {
         Settings.Mode = Mode.ToString();
         Settings.AutoAttach = AutoAttach;
+        Settings.Experimental = Experimental;
         Settings.Filters = CaptureFilters();
         try
         {
@@ -241,6 +243,10 @@ public sealed partial class MainViewModel
 
     [ObservableProperty] private bool _autoAttach = true;
     partial void OnAutoAttachChanged(bool value) => SaveSettings();
+
+    /// <summary>Turns on the extra contract editing (bonuses, wage rise, relegation drop).</summary>
+    [ObservableProperty] private bool _experimental;
+    partial void OnExperimentalChanged(bool value) => SaveSettings();
 
     private bool _watching;
     private bool MassEditRunning => new[] { _massPlayers, _massStaff, _massClubs }.Any(m => m?.IsBusy == true);

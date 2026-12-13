@@ -27,6 +27,9 @@ public sealed partial class ContractViewModel : ObservableObject
     public System.Collections.ObjectModel.ObservableCollection<AddonViewModel> Addons { get; } = [];
     public bool HasAddons => Addons.Count > 0;
 
+    /// <summary>Release clauses stay in the main panel; the other bonuses are behind the Experimental setting.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<AddonViewModel> ReleaseClauses { get; } = [];
+
     private ContractViewModel(ContractView contract, Action<string> status)
     {
         _contract = contract;
@@ -46,7 +49,13 @@ public sealed partial class ContractViewModel : ObservableObject
             Wage = _contract.Wage;
             Expiry = _contract.Expiry?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "";
             Addons.Clear();
-            foreach (var addon in _contract.Addons) Addons.Add(new AddonViewModel(_contract, addon, _status, Refresh));
+            ReleaseClauses.Clear();
+            foreach (var addon in _contract.Addons)
+            {
+                var row = new AddonViewModel(_contract, addon, _status, Refresh);
+                if (addon.Type is AddonType.MinimumFeeReleaseClause or AddonType.RelegationReleaseClause) ReleaseClauses.Add(row);
+                else Addons.Add(row);
+            }
             OnPropertyChanged(nameof(HasAddons));
             OnPropertyChanged(nameof(Note));
         }

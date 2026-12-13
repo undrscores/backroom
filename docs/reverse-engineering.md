@@ -82,6 +82,21 @@ how the UI asks the engine for data.
   Contract +0x5A..+0x5F are live counters the game rewrites, not settings.
   Still open: a second list at +0x80 (16-byte entries) holds the "avoiding relegation" bonus (1202 → €1.4K) and probably other
   performance bonuses; loyalty bonus (contract +0xA8 area, 4923 → €5K); release clause; squad number; adding or removing entries.
+- **Release clauses (confirmed on Clara Wibaut):** addon type 0x00 = Minimum Fee Release Clause (105,030 showed €120K) and
+  type 0x01 = Relegation Release Clause (52,515 showed €61K), both money in the base currency, large values allowed.
+  Raising the minimum fee clause to 200,000 showed ~€230K after a day passed. Other large-amount types seen across the
+  save and not yet matched to a screen: 0x02, 0x10, 0x11, 0x12, 0x1B, 0x1F, 0x37 (amount, param 0xFFFF; probably more
+  release or transfer clauses). Other unmatched types: 0x04/0x05/0x08/0x0B/0x0E/0x13/0x19/0x1A (param, amount -1: percent or
+  game-count clauses), 0x25/0x27 (small money: probably other per-match bonuses), 0x28/0x29 (money + count).
+  Only your own club's contracts can be viewed in game, so matching a type needs a player at your club who has it
+  (`scanner clubaddons --club "X"` lists every entry per player; `addontypes` counts types across the save).
+- **Competition bonuses live in a second list** (`+0x80` begin, `+0x88` end): a 16-byte header `{0x07680001, -1, -1, -1}` then
+  16-byte entries `{kind, competition id, amount GBP, 0xFFFF}`. Clara: `{0, 6786, 897}` = "Winning the Svenska Cupen" €1K;
+  Alcaide: `{6, 6616, 1202}` = "Avoiding relegation from the Damallsvenskan" €1.4K. Not editable yet.
+- **Loyalty bonus: still not found.** Ruled out: the addon list (Olivia Athens has none yet shows a loyalty bonus), the
+  second list, and contract `+0xA8` / `+0xAC` (writing 3000 and 1544 changed nothing after a day passed). The displayed
+  "Remaining Loyalty Bonus" roughly equals `+0xA8` × (time left / contract length) in four of five samples, so it may
+  be derived from another stored total.
 
 ### Club finances (balance done, budgets open)
 - Clubs: 24,022 `db::CLUB` objects, 0x170 bytes apart; ~364 (the loaded leagues) have a `db::CLUB_FINANCE` at +0x150.

@@ -9,6 +9,9 @@ public sealed class UserSettings
     public bool AutoAttach { get; set; } = true;
     public string MyClub { get; set; } = "";
 
+    /// <summary>Shows editing that is less important or less proven (contract bonuses and clauses).</summary>
+    public bool Experimental { get; set; }
+
     /// <summary>"personId|name": the name guards against the ID belonging to somebody else in another database.</summary>
     public HashSet<string> PlayerShortlist { get; set; } = [];
     public HashSet<string> StaffShortlist { get; set; } = [];
