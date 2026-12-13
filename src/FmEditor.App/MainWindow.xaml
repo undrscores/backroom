@@ -63,6 +63,7 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
             <Setter Property="IsSynchronizedWithCurrentItem" Value="True"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
@@ -426,8 +427,8 @@
                     <Button Style="{StaticResource SmallButton}" Content="Unfreeze" Command="{Binding UnfreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Release every lock on this person."/>
                 </WrapPanel>
 
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                    <TextBlock Text="Personality:" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,8,6"/>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <TextBlock DockPanel.Dock="Left" Text="Personality:" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,8,6"/>
                     <ItemsControl ItemsSource="{Binding PersonalityPresetNames}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
@@ -439,7 +440,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </StackPanel>
+                </DockPanel>
                 <TabControl ItemsSource="{Binding Categories}" Style="{StaticResource FieldTabs}"/>
             </DockPanel>
         </DataTemplate>

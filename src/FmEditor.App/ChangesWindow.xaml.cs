@@ -23,6 +23,8 @@ public partial class ChangesWindow : Window
             var changes = await _model.ReadChangesAsync();
             List.ItemsSource = changes;
             Count.Text = changes.Count == 0 ? "Nothing has changed." : $"{changes.Count:N0} item(s) changed.";
+            Empty.Text = "Edits you make after attaching are listed here, each with a one-click Revert.";
+            Empty.Visibility = changes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         catch (Exception ex)
         {

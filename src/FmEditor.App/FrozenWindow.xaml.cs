@@ -20,6 +20,8 @@ public partial class FrozenWindow : Window
         var items = _model.ListFrozen();
         List.ItemsSource = items;
         Count.Text = items.Count == 0 ? "Nothing is frozen." : $"{items.Count:N0} frozen value(s).";
+        Empty.Text = "Tick the padlock beside any value, or use Freeze attributes on a person, and it appears here.";
+        Empty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RefreshList(object sender, RoutedEventArgs e) => Reload();

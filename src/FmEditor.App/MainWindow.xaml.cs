@@ -183,6 +183,12 @@ public partial class MainWindow : Window
                         else _model.SelectedClub = _model.Clubs.FirstOrDefault();
                         break;
                     case ("search", var text): _model.SearchText = text; break;
+                    case ("open", "changes"): ShowChanges(this, new RoutedEventArgs()); break;
+                    case ("open", "frozen"): ShowFrozen(this, new RoutedEventArgs()); break;
+                    case ("open", "squad"): ShowSquad(this, new RoutedEventArgs()); break;
+                    case ("close", "windows"):
+                        foreach (var w in Application.Current.Windows.OfType<Window>().Where(w => w != this).ToList()) w.Close();
+                        break;
                 }
             }
             rendering = true; // give the window a moment to lay out, then draw it on the next tick

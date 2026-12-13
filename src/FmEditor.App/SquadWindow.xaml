@@ -1,9 +1,9 @@
 <Window x:Class="FmEditor.App.SquadWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Squad overview" Width="760" Height="820" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
+        Title="Squad overview" Width="780" Height="840" MinWidth="560" MinHeight="420" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
         WindowStartupLocation="CenterOwner">
-    <Grid Margin="12">
+    <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -13,10 +13,11 @@
         </Grid.RowDefinitions>
         <StackPanel>
             <TextBlock x:Name="ClubName" FontSize="22" FontWeight="SemiBold"/>
-            <TextBlock x:Name="Totals" Margin="0,4,0,12" TextWrapping="Wrap"/>
+            <TextBlock x:Name="Totals" Margin="0,4,0,14" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
         </StackPanel>
-        <TextBlock Grid.Row="1" Text="Best player in each position (rated 15+)" FontWeight="SemiBold" Margin="0,0,0,6"/>
-        <DataGrid x:Name="Positions" Grid.Row="2" Style="{StaticResource List}">
+        <TextBlock Grid.Row="1" Text="Best player in each position (rated 15+)" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <Border Grid.Row="2" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="4">
+        <DataGrid x:Name="Positions" Style="{StaticResource List}" AutomationProperties.Name="Best player per position">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Position" Binding="{Binding Position}" Width="80"/>
                 <DataGridTextColumn Header="Best player" Binding="{Binding Player}" Width="*"/>
@@ -24,8 +25,10 @@
                 <DataGridTextColumn Header="Players who can play there" Binding="{Binding Cover}" Width="190"/>
             </DataGrid.Columns>
         </DataGrid>
-        <TextBlock x:Name="ExpiringTitle" Grid.Row="3" FontWeight="SemiBold" Margin="0,12,0,6"/>
-        <DataGrid x:Name="Expiring" Grid.Row="4" Style="{StaticResource List}">
+        </Border>
+        <TextBlock x:Name="ExpiringTitle" Grid.Row="3" FontSize="14" FontWeight="SemiBold" Margin="0,16,0,8"/>
+        <Border Grid.Row="4" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="4">
+        <DataGrid x:Name="Expiring" Style="{StaticResource List}" AutomationProperties.Name="Expiring contracts">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
                 <DataGridTextColumn Header="Age" Binding="{Binding Age}" Width="60"/>
@@ -34,5 +37,6 @@
                 <DataGridTextColumn Header="Expires" Binding="{Binding Expires}" Width="100"/>
             </DataGrid.Columns>
         </DataGrid>
+        </Border>
     </Grid>
 </Window>

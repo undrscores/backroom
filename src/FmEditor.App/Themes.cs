@@ -91,7 +91,18 @@ public static class Themes
     }
 
     /// <summary>Gives a new window the theme's title bar once it has a handle.</summary>
-    public static void Style(Window window) => window.SourceInitialized += (_, _) => StyleTitleBar(window);
+    public static void Style(Window window)
+    {
+        window.SourceInitialized += (_, _) => StyleTitleBar(window);
+        // Secondary windows close with Esc; the main window uses it to clear filters.
+        if (window.GetType() != typeof(MainWindow))
+            window.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Escape) return;
+                window.Close();
+                e.Handled = true;
+            };
+    }
 
     public static string CurrentName { get; private set; } = Default;
 
