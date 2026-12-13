@@ -159,4 +159,22 @@ public class ContractTests
         Assert.Equal("£", plain.CurrencySymbol);
         Assert.Equal(129, plain.Wage);
     }
+
+    [Theory]
+    [InlineData(int.MaxValue)]
+    [InlineData(2_000_000_000)]
+    public void An_absurdly_large_wage_caps_at_the_maximum_instead_of_wrapping_to_zero(int shown)
+    {
+        var c = Build(out _, out _);
+        c.Wage = shown;
+        Assert.Equal(ContractView.MaxBaseWage, c.BaseWage);
+    }
+
+    [Fact]
+    public void A_negative_wage_becomes_zero()
+    {
+        var c = Build(out _, out _);
+        c.Wage = -500;
+        Assert.Equal(0, c.BaseWage);
+    }
 }

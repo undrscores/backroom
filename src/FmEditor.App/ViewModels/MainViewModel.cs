@@ -478,8 +478,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         int? expiresBy = int.TryParse(ExpiresBy, out var eb) ? eb : null;
         int posIndex = Position is not null && _layout is not null && _layout.Positions.Fields.TryGetValue(Position, out var pi) ? pi : -1;
 
-        bool GenderFits(bool isFemale) => Gender switch { WomenOnly => isFemale, MenOnly => !isFemale, _ => true };
-        bool AgeFits(int? age) => (minAge is null || age >= minAge) && (maxAge is null || age <= maxAge);
+        var person = new PersonCriteria(text, myClub,
+            Gender switch { WomenOnly => GenderFilter.Women, MenOnly => GenderFilter.Men, _ => GenderFilter.Any }, minAge, maxAge);
+        var criteria = new PlayerCriteria(person, minCa, minPa, expiresBy, posIndex);
 
         // Role: "Best role" shows each player's own best role; a chosen role scores everyone for that role.
         double? minRole = double.TryParse(MinRole, NumberStyles.Float, CultureInfo.InvariantCulture, out var mr) ? mr : null;
@@ -504,16 +505,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (Mode == ViewMode.Players)
         {
             var found = _allPlayers.Where(r =>
-                    r.SearchKey.Contains(text, StringComparison.Ordinal)
-                    && (myClub.Length == 0 || r.Club == myClub)
+                    criteria.Matches(r.Summary, r.Age, r.SearchKey)
                     && (!ShortlistOnly || r.Mark.IsSet)
-                    && GenderFits(r.Summary.IsFemale)
-                    && AgeFits(r.Age)
                     && (wanted.Count == 0 || (_layout is not null && AttributeFilter.Passes(wanted, r.Summary.Attributes, _layout.Attributes)))
-                    && (minCa is null || r.CA >= minCa)
-                    && (minPa is null || r.PA >= minPa)
-                    && (expiresBy is null || (r.Summary.ContractExpiry is { } exp && exp.Year <= expiresBy))
-                    && (posIndex < 0 || r.Summary.Positions[posIndex] >= 15)
                     && RoleMatches(r))
                 .ToList();
 
@@ -524,11 +518,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         else if (Mode == ViewMode.Staff)
         {
             Staff = Sorted(_allStaff.Where(r =>
-                    r.SearchKey.Contains(text, StringComparison.Ordinal)
-                    && (myClub.Length == 0 || r.Club == myClub)
-                    && (!ShortlistOnly || r.Mark.IsSet)
-                    && GenderFits(r.Summary.IsFemale)
-                    && AgeFits(r.Age))
+                    person.Matches(r.SearchKey, r.Club, r.Summary.IsFemale, r.Age)
+                    && (!ShortlistOnly || r.Mark.IsSet))
                 .ToList(), "Staff", StaffKeys);
         }
         else
