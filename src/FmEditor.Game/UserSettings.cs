@@ -49,14 +49,17 @@ public sealed class UserSettings
             ? custom
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FM27LiveEditor");
 
-    /// <summary>Never fails: a missing or damaged file just means default settings.</summary>
+    /// <summary>
+    /// Never fails: a missing or damaged file just means default settings. A damaged file is kept as
+    /// settings.json.bad so the next save doesn't destroy the shortlists and templates inside it.
+    /// </summary>
     public static UserSettings Load(string folder)
     {
+        string file = Path.Combine(folder, "settings.json");
         try
         {
-            string file = Path.Combine(folder, "settings.json");
             if (File.Exists(file))
-                return JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(file)) ?? new UserSettings();
+                return (JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(file)) ?? new UserSettings()).Sanitized();
 
             // The first version only stored the currency, in its own file.
             string old = Path.Combine(folder, "currency.txt");
@@ -64,15 +67,39 @@ public sealed class UserSettings
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
+            try { File.Copy(file, file + ".bad", overwrite: true); } catch (Exception) { /* nothing more to do */ }
             return new UserSettings();
         }
     }
 
+    /// <summary>Repairs what a hand-edited or older file can get wrong (nulls, a zero zoom, nonsense window sizes).</summary>
+    public UserSettings Sanitized()
+    {
+        MyClub ??= "";
+        Mode ??= "Players";
+        PlayerShortlist ??= [];
+        StaffShortlist ??= [];
+        Filters ??= [];
+        Sorting ??= [];
+        HiddenColumns ??= [];
+        CollapsedPanels ??= [];
+        AttributeFilters ??= [];
+        Presets ??= [];
+        Templates ??= [];
+        Zoom = double.IsFinite(Zoom) && Zoom is >= 0.7 and <= 1.8 ? Zoom : 1;
+        if (!double.IsFinite(WindowWidth) || !double.IsFinite(WindowHeight)) WindowWidth = WindowHeight = 0;
+        if (!double.IsFinite(ListWidth)) ListWidth = 0;
+        return this;
+    }
+
+    /// <summary>Writes to a temporary file and swaps it in, so a crash mid-save can't leave a half-written settings file.</summary>
     public void Save(string folder)
     {
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "settings.json"),
-            JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        string file = Path.Combine(folder, "settings.json");
+        string temp = file + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        File.Move(temp, file, overwrite: true);
     }
 }
 

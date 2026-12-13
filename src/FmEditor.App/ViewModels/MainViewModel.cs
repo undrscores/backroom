@@ -153,6 +153,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (IsBusy) return;
         IsBusy = true;
+        GameSession? opened = null; // disposed below if the attach fails before it becomes the live session
         try
         {
             Detach();
@@ -184,6 +185,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 return (s, rows, today);
             });
 
+            opened = session;
+
             // Offsets are per game version: editing with the wrong ones could corrupt the save.
             bool readOnly = session.IsBuildMismatch && MessageBox.Show(
                 $"This FM27 is version {session.GameBuild}, but the editor's memory layout was made for {layout.Build}. " +
@@ -192,7 +195,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (readOnly)
             {
                 session.Dispose();
+                opened = null;
                 session = GameSession.Attach(layout, write: false);
+                opened = session;
                 // Player objects hold the handle they were found with, so find them again on the read-only one.
                 players = PlayerIndex.Build(session.Process, layout, session.FindPlayers(), session.VtableOf(layout.Contract.ClassName!) ?? 0)
                     .Select(x => MakeRow(x, roles, date)).OrderByDescending(r => r.CA).ToList();
@@ -239,7 +244,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            Status = quiet ? $"Waiting for FM27: {ex.Message}" : $"Attach failed: {ex.Message}";
+            if (opened is not null && _session != opened) opened.Dispose();
+            if (_session is not null)
+                Status = $"Attached, but the staff or club lists could not be read: {ex.Message}. Click Attach to try again.";
+            else
+                Status = quiet ? $"Waiting for FM27: {ex.Message}" : $"Attach failed: {ex.Message}";
         }
         finally
         {
@@ -532,97 +541,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         MassEdit?.Refresh();
 
         OnPropertyChanged(nameof(ListCountText));
-    }
-
-    /// <summary>Exports the currently filtered staff list with their contract, attributes and personality.</summary>
-    private void ExportStaffCsv()
-    {
-        if (_layout is null || Staff.Count == 0)
-        {
-            Status = "Nothing to export. Attach and pick some staff first.";
-            return;
-        }
-
-        var dialog = new SaveFileDialog
-        {
-            Filter = "CSV file (*.csv)|*.csv",
-            FileName = $"fm27-staff-{DateTime.Now:yyyyMMdd-HHmm}.csv",
-        };
-        if (dialog.ShowDialog() != true) return;
-
-        try
-        {
-            File.WriteAllText(dialog.FileName, StaffCsv.Build(_layout, Staff.Select(r => (r.Summary, r.Age))),
-                new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-            Status = $"Exported {Staff.Count:N0} staff to {dialog.FileName}.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Export failed: {ex.Message}";
-        }
-    }
-
-    /// <summary>Exports the currently filtered player list with every attribute (1–20 scale) to CSV.</summary>
-    [RelayCommand]
-    private void ExportCsv()
-    {
-        if (IsClubsMode) ExportClubCsv();
-        else if (IsStaffMode) ExportStaffCsv();
-        else ExportPlayerCsv();
-    }
-
-    private void ExportPlayerCsv()
-    {
-        if (_layout is null || Players.Count == 0)
-        {
-            Status = "Nothing to export. Attach and pick some players first.";
-            return;
-        }
-
-        var dialog = new SaveFileDialog
-        {
-            Filter = "CSV file (*.csv)|*.csv",
-            FileName = $"fm27-players-{DateTime.Now:yyyyMMdd-HHmm}.csv",
-        };
-        if (dialog.ShowDialog() != true) return;
-
-        var attributeNames = _layout.Attributes.Fields.OrderBy(kv => kv.Value).Select(kv => kv.Key).ToArray();
-        var positionNames = _layout.Positions.Fields.OrderBy(kv => kv.Value).Select(kv => kv.Key).ToArray();
-        var scale = _layout.Attributes.Scale;
-
-        var sb = new StringBuilder();
-        sb.AppendLine(string.Join(",", new[] { "Name", "Club", "Nation", "Born", "Age", "CA", "PA", "Best positions", $"Wage {CurrencyInfo.Preferred?.Symbol ?? "GBP"}/wk", "Contract expires", "Role", "Role %" }
-            .Concat(attributeNames).Concat(positionNames.Select(n => "Pos " + n))));
-        foreach (var r in Players)
-        {
-            var cells = new List<string>
-            {
-                Csv(r.Name), Csv(r.Club), Csv(r.Nation),
-                r.Summary.DateOfBirth?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
-                r.Age?.ToString(CultureInfo.InvariantCulture) ?? "",
-                r.CA.ToString(CultureInfo.InvariantCulture), r.PA.ToString(CultureInfo.InvariantCulture),
-                Csv(r.Positions),
-                r.Wage.ToString(CultureInfo.InvariantCulture),
-                r.Summary.ContractExpiry?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
-                Csv(r.RoleName),
-                r.RoleScore.ToString("F1", CultureInfo.InvariantCulture),
-            };
-            cells.AddRange(r.Summary.Attributes.Select(b => Math.Clamp((b + scale / 2) / scale, 1, 20).ToString(CultureInfo.InvariantCulture)));
-            cells.AddRange(r.Summary.Positions.Select(b => b.ToString(CultureInfo.InvariantCulture)));
-            sb.AppendLine(string.Join(",", cells));
-        }
-
-        try
-        {
-            File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-            Status = $"Exported {Players.Count:N0} players to {dialog.FileName}.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Export failed: {ex.Message}";
-        }
-
-        static string Csv(string s) => s.Contains(',') || s.Contains('"') ? $"\"{s.Replace("\"", "\"\"")}\"" : s;
     }
 
     private void Detach()
