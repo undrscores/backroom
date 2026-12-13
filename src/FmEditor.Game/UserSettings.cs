@@ -24,6 +24,9 @@ public sealed class UserSettings
 
     public double WindowWidth { get; set; }
     public double WindowHeight { get; set; }
+    /// <summary>Window position; null until first saved.</summary>
+    public double? WindowLeft { get; set; }
+    public double? WindowTop { get; set; }
     public bool WindowMaximized { get; set; }
     /// <summary>Interface scale, 1 = normal.</summary>
     public double Zoom { get; set; } = 1;
@@ -89,6 +92,7 @@ public sealed class UserSettings
         Zoom = double.IsFinite(Zoom) && Zoom is >= 0.7 and <= 1.8 ? Zoom : 1;
         if (!double.IsFinite(WindowWidth) || !double.IsFinite(WindowHeight)) WindowWidth = WindowHeight = 0;
         if (!double.IsFinite(ListWidth)) ListWidth = 0;
+        if (WindowLeft is { } l && !double.IsFinite(l) || WindowTop is { } t && !double.IsFinite(t)) WindowLeft = WindowTop = null;
         return this;
     }
 

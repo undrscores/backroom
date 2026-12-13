@@ -165,24 +165,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var layout = GameLayout.Load(layoutFile);
             var roles = RoleCatalog.Compile(layout);
 
-            var (session, players, date) = await Task.Run(() =>
+            var (session, scan, players, date) = await Task.Run(() =>
             {
                 var s = GameSession.Attach(layout);
+                var found = s.ScanAll();
                 // While a save is loading the player count is still moving; auto-attach waits for it to settle.
                 if (quiet)
                 {
-                    int first = s.FindPlayers().Count;
+                    int first = found.Players.Count;
                     Thread.Sleep(4000);
-                    if (first == 0 || s.FindPlayers().Count != first)
+                    found = s.ScanAll();
+                    if (first == 0 || found.Players.Count != first)
                     {
                         s.Dispose();
                         throw new InvalidOperationException("load a save in FM27");
                     }
                 }
-                var summaries = PlayerIndex.Build(s.Process, layout, s.FindPlayers(), s.VtableOf(layout.Contract.ClassName!) ?? 0);
+                var summaries = PlayerIndex.Build(s.Process, layout, found.Players, s.VtableOf(layout.Contract.ClassName!) ?? 0);
                 var today = GameDate.Estimate(summaries.Select(x => x.ContractSigned)) ?? DateOnly.FromDateTime(DateTime.Today);
                 var rows = summaries.Select(x => MakeRow(x, roles, today)).OrderByDescending(r => r.CA).ToList();
-                return (s, rows, today);
+                return (s, found, rows, today);
             });
 
             opened = session;
@@ -199,7 +201,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 session = GameSession.Attach(layout, write: false);
                 opened = session;
                 // Player objects hold the handle they were found with, so find them again on the read-only one.
-                players = PlayerIndex.Build(session.Process, layout, session.FindPlayers(), session.VtableOf(layout.Contract.ClassName!) ?? 0)
+                scan = session.ScanAll();
+                players = PlayerIndex.Build(session.Process, layout, scan.Players, session.VtableOf(layout.Contract.ClassName!) ?? 0)
                     .Select(x => MakeRow(x, roles, date)).OrderByDescending(r => r.CA).ToList();
             }
 
@@ -207,7 +210,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             GameDateText = date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
             // Before the lists are built, so every wage and balance comes out in the remembered currency.
-            LoadCurrencies(session.FindCurrencies());
+            LoadCurrencies(scan.Currencies);
 
             _session = session;
             _layout = layout;
@@ -223,11 +226,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Status = $"Attached to FM27 (layout {layout.Build}). {players.Count:N0} players loaded in {sw.Elapsed.TotalSeconds:N1}s. Loading staff...";
 
             // Staff load in the background so the player list is usable straight away.
-            var clubsTask = Task.Run(() => ClubIndex.Build(session.Process, layout, session.FindClubs(), session.VtableOf(layout.ClubFinance.ClassName!) ?? 0)
+            var clubsTask = Task.Run(() => ClubIndex.Build(session.Process, layout, scan.Clubs, session.VtableOf(layout.ClubFinance.ClassName!) ?? 0)
                 .Select(x => new ClubRow(x))
                 .OrderByDescending(r => r.Summary.BaseBalance)
                 .ToList());
-            var staff = await Task.Run(() => StaffIndex.Build(session.Process, layout, session.FindStaff(), session.VtableOf(layout.Contract.ClassName!) ?? 0)
+            var staff = await Task.Run(() => StaffIndex.Build(session.Process, layout, scan.Staff, session.VtableOf(layout.Contract.ClassName!) ?? 0)
                 .Select(x => new StaffRow(x, x.AgeOn(_gameDate)) { SearchKey = TextSearch.Fold($"{x.Name}\n{x.Club}\n{x.Nation}") })
                 .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList());
@@ -478,8 +481,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         int? expiresBy = int.TryParse(ExpiresBy, out var eb) ? eb : null;
         int posIndex = Position is not null && _layout is not null && _layout.Positions.Fields.TryGetValue(Position, out var pi) ? pi : -1;
 
-        bool GenderFits(bool isFemale) => Gender switch { WomenOnly => isFemale, MenOnly => !isFemale, _ => true };
-        bool AgeFits(int? age) => (minAge is null || age >= minAge) && (maxAge is null || age <= maxAge);
+        var person = new PersonCriteria(text, myClub,
+            Gender switch { WomenOnly => GenderFilter.Women, MenOnly => GenderFilter.Men, _ => GenderFilter.Any }, minAge, maxAge);
+        var criteria = new PlayerCriteria(person, minCa, minPa, expiresBy, posIndex);
 
         // Role: "Best role" shows each player's own best role; a chosen role scores everyone for that role.
         double? minRole = double.TryParse(MinRole, NumberStyles.Float, CultureInfo.InvariantCulture, out var mr) ? mr : null;
@@ -504,16 +508,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (Mode == ViewMode.Players)
         {
             var found = _allPlayers.Where(r =>
-                    r.SearchKey.Contains(text, StringComparison.Ordinal)
-                    && (myClub.Length == 0 || r.Club == myClub)
+                    criteria.Matches(r.Summary, r.Age, r.SearchKey)
                     && (!ShortlistOnly || r.Mark.IsSet)
-                    && GenderFits(r.Summary.IsFemale)
-                    && AgeFits(r.Age)
                     && (wanted.Count == 0 || (_layout is not null && AttributeFilter.Passes(wanted, r.Summary.Attributes, _layout.Attributes)))
-                    && (minCa is null || r.CA >= minCa)
-                    && (minPa is null || r.PA >= minPa)
-                    && (expiresBy is null || (r.Summary.ContractExpiry is { } exp && exp.Year <= expiresBy))
-                    && (posIndex < 0 || r.Summary.Positions[posIndex] >= 15)
                     && RoleMatches(r))
                 .ToList();
 
@@ -524,11 +521,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         else if (Mode == ViewMode.Staff)
         {
             Staff = Sorted(_allStaff.Where(r =>
-                    r.SearchKey.Contains(text, StringComparison.Ordinal)
-                    && (myClub.Length == 0 || r.Club == myClub)
-                    && (!ShortlistOnly || r.Mark.IsSet)
-                    && GenderFits(r.Summary.IsFemale)
-                    && AgeFits(r.Age))
+                    person.Matches(r.SearchKey, r.Club, r.Summary.IsFemale, r.Age)
+                    && (!ShortlistOnly || r.Mark.IsSet))
                 .ToList(), "Staff", StaffKeys);
         }
         else

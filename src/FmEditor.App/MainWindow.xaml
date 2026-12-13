@@ -448,12 +448,12 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0"
                             ToolTip="Estimated from the newest contract in the save. Correct it if it is off; ages use this date.">
                     <TextBlock Text="In-game date" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBox Width="90" Text="{Binding GameDateText, UpdateSourceTrigger=LostFocus}"/>
+                    <TextBox Width="90" AutomationProperties.Name="In-game date" Text="{Binding GameDateText, UpdateSourceTrigger=LostFocus}"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0"
                             ToolTip="Pick the currency set in FM's preferences. All wages and balances are then shown and typed in it.">
                     <TextBlock Text="Currency" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <ComboBox Width="170" Height="28" ItemsSource="{Binding CurrencyOptions}" SelectedItem="{Binding SelectedCurrency}"/>
+                    <ComboBox Width="170" Height="28" AutomationProperties.Name="Display currency" ItemsSource="{Binding CurrencyOptions}" SelectedItem="{Binding SelectedCurrency}"/>
                 </StackPanel>
                 <TextBlock Text="{Binding Status}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" HorizontalAlignment="Right"/>
@@ -491,41 +491,41 @@
                         <StackPanel Grid.Column="4" Width="104" Margin="6,0,0,0"
                                     Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
                             <TextBlock Style="{StaticResource Label}" Text="Gender"/>
-                            <ComboBox ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding Gender}" Height="28"
+                            <ComboBox AutomationProperties.Name="Gender filter" ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding Gender}" Height="28"
                                       ToolTip="Men's and women's football share one database. Pick Women to hide the men."/>
                         </StackPanel>
                         <StackPanel Margin="0,0,6,0">
                             <TextBlock Style="{StaticResource Label}" Text="{Binding SearchLabel}"/>
-                            <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" ToolTip="Ctrl+F jumps here, Esc clears every filter"/>
+                            <TextBox AutomationProperties.Name="Search" x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" ToolTip="Ctrl+F jumps here, Esc clears every filter"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Width="110" Margin="0,0,6,0"
                                     Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
                             <TextBlock Style="{StaticResource Label}" Text="Position (15+)"/>
-                            <ComboBox ItemsSource="{Binding PositionOptions}" SelectedItem="{Binding Position}" Height="28"/>
+                            <ComboBox AutomationProperties.Name="Position filter" ItemsSource="{Binding PositionOptions}" SelectedItem="{Binding Position}" Height="28"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                             <StackPanel Width="54" Margin="0,0,6,0">
                                 <TextBlock Style="{StaticResource Label}" Text="Min age"/>
-                                <TextBox Text="{Binding MinAge, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                                <TextBox AutomationProperties.Name="Minimum age" Text="{Binding MinAge, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
                             </StackPanel>
                             <StackPanel Width="54" Margin="0,0,6,0">
                                 <TextBlock Style="{StaticResource Label}" Text="Max age"/>
-                                <TextBox Text="{Binding MaxAge, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                                <TextBox AutomationProperties.Name="Maximum age" Text="{Binding MaxAge, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="3" Orientation="Horizontal"
                                     Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
                             <StackPanel Width="60" Margin="0,0,6,0">
                                 <TextBlock Style="{StaticResource Label}" Text="Min CA"/>
-                                <TextBox Text="{Binding MinCa, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                                <TextBox AutomationProperties.Name="Minimum current ability" Text="{Binding MinCa, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
                             </StackPanel>
                             <StackPanel Width="60" Margin="0,0,6,0">
                                 <TextBlock Style="{StaticResource Label}" Text="Min PA"/>
-                                <TextBox Text="{Binding MinPa, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                                <TextBox AutomationProperties.Name="Minimum potential ability" Text="{Binding MinPa, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
                             </StackPanel>
                             <StackPanel Width="78" ToolTip="Only players whose contract ends in this year or earlier, e.g. 2027">
                                 <TextBlock Style="{StaticResource Label}" Text="Expires by"/>
-                                <TextBox Text="{Binding ExpiresBy, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                                <TextBox AutomationProperties.Name="Contract expires by year" Text="{Binding ExpiresBy, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
                             </StackPanel>
                         </StackPanel>
                     </Grid>
@@ -538,11 +538,11 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,6,0" ToolTip="Estimated from the role's key and preferable attributes (key count 3x). Choose a role to rank everyone for it.">
                             <TextBlock Style="{StaticResource Label}" Text="Role (rated 0–100)"/>
-                            <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedRole}" Height="28"/>
+                            <ComboBox AutomationProperties.Name="Role" ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedRole}" Height="28"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,10,0">
                             <TextBlock Style="{StaticResource Label}" Text="Min role %"/>
-                            <TextBox Text="{Binding MinRole, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                            <TextBox AutomationProperties.Name="Minimum role rating" Text="{Binding MinRole, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
                         </StackPanel>
                         <CheckBox Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,6" Content="Needs the position (12+)"
                                   IsChecked="{Binding RequireFit}"
@@ -553,7 +553,7 @@
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,2,10,2"
                                 Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
                         <TextBlock Text="My club" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <ComboBox Width="240" Height="28" ItemsSource="{Binding ClubNames}" SelectedItem="{Binding SelectedMyClub}"
+                        <ComboBox Width="240" Height="28" AutomationProperties.Name="My club" ItemsSource="{Binding ClubNames}" SelectedItem="{Binding SelectedMyClub}"
                                   ToolTip="The club you manage. Open the list and start typing to jump to it.">
                             <ComboBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ComboBox.ItemsPanel>
                         </ComboBox>
@@ -614,7 +614,7 @@
                     <TextBlock DockPanel.Dock="Bottom" Margin="10,4,10,8" Foreground="{StaticResource Muted}" FontSize="11" Text="{Binding ListCountText}"/>
 
                     <Grid>
-                        <DataGrid x:Name="PlayerList" SelectionMode="Extended" Style="{StaticResource List}" ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
+                        <DataGrid AutomationProperties.Name="Players" x:Name="PlayerList" SelectionMode="Extended" Style="{StaticResource List}" ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
                                   Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="★" Binding="{Binding Mark.Star}" Width="28" SortMemberPath="Mark.Star"/>
@@ -631,7 +631,7 @@
                                 <DataGridTextColumn Header="%" Binding="{Binding RoleScore, StringFormat=N0}" Width="42"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <DataGrid x:Name="StaffList" SelectionMode="Extended" Style="{StaticResource List}" ItemsSource="{Binding Staff}" SelectedItem="{Binding SelectedStaff}"
+                        <DataGrid AutomationProperties.Name="Staff" x:Name="StaffList" SelectionMode="Extended" Style="{StaticResource List}" ItemsSource="{Binding Staff}" SelectedItem="{Binding SelectedStaff}"
                                   Visibility="{Binding IsStaffMode, Converter={StaticResource Visible}}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="★" Binding="{Binding Mark.Star}" Width="28" SortMemberPath="Mark.Star"/>
@@ -643,7 +643,7 @@
                                 <DataGridTextColumn Header="ID" Binding="{Binding PersonId}" Width="70"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <DataGrid x:Name="ClubList" Style="{StaticResource List}" ItemsSource="{Binding Clubs}" SelectedItem="{Binding SelectedClub}"
+                        <DataGrid AutomationProperties.Name="Clubs" x:Name="ClubList" Style="{StaticResource List}" ItemsSource="{Binding Clubs}" SelectedItem="{Binding SelectedClub}"
                                   Visibility="{Binding IsClubsMode, Converter={StaticResource Visible}}">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Club" Binding="{Binding Name}" Width="2*"/>

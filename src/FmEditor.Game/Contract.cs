@@ -65,11 +65,22 @@ public sealed class ContractView
         set => _memory.Write(Address + _layout.Contract["wage"], (ushort)Math.Clamp(value, 0, MaxBaseWage));
     }
 
+    /// <summary>
+    /// Converts an amount in the display currency to the stored base currency, clamped to [0, <paramref name="max"/>].
+    /// Clamps as a double first: casting an out-of-range double to int wraps to a negative number, which would store 0.
+    /// </summary>
+    private int ToBase(double shown, int max)
+    {
+        double rate = Rate > 0 ? Rate : 1;
+        double based = Math.Round(Math.Max(0, shown) / rate);
+        return (int)Math.Min(based, max);
+    }
+
     /// <summary>Weekly wage in the display currency (what FM shows).</summary>
     public int Wage
     {
         get => (int)Math.Round(BaseWage * Rate);
-        set => BaseWage = (int)Math.Round(Math.Max(0, value) / Rate);
+        set => BaseWage = ToBase(value, MaxBaseWage);
     }
 
     public DateOnly? Expiry => ReadDate(_layout.Contract["expiryDay"], _layout.Contract["expiryYear"]);
@@ -168,7 +179,7 @@ public sealed class ContractView
         if (addon.Unit == AddonUnit.Percent)
             _memory.Write(entry + 4, (ushort)Math.Clamp(value, 0, 100));
         else
-            _memory.Write(entry, (int)Math.Clamp((long)Math.Round(Math.Max(0, value) / Rate), 0, addon.MaxBase));
+            _memory.Write(entry, ToBase(value, addon.MaxBase));
     }
 
     /// <summary>The raw addon list, for Revert and undo.</summary>

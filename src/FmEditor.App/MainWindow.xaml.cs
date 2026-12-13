@@ -48,6 +48,14 @@ public partial class MainWindow : Window
             Width = Math.Min(s.WindowWidth, SystemParameters.VirtualScreenWidth);
             Height = Math.Min(s.WindowHeight, SystemParameters.VirtualScreenHeight);
         }
+        // Only reopen where it was if the title bar would still be reachable (a monitor may have been unplugged).
+        if (s.WindowLeft is { } left && s.WindowTop is { } top
+            && left > SystemParameters.VirtualScreenLeft - Width + 100 && left < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 100
+            && top >= SystemParameters.VirtualScreenTop && top < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 50)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            (Left, Top) = (left, top);
+        }
         if (s.WindowMaximized) WindowState = WindowState.Maximized;
     }
 
@@ -55,7 +63,11 @@ public partial class MainWindow : Window
     {
         var s = _model.Settings;
         s.WindowMaximized = WindowState == WindowState.Maximized;
-        if (WindowState == WindowState.Normal) (s.WindowWidth, s.WindowHeight) = (ActualWidth, ActualHeight);
+        if (WindowState == WindowState.Normal)
+        {
+            (s.WindowWidth, s.WindowHeight) = (ActualWidth, ActualHeight);
+            (s.WindowLeft, s.WindowTop) = (Left, Top);
+        }
         _model.SaveSettings();
     }
 
