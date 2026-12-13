@@ -570,6 +570,10 @@
                     <WrapPanel DockPanel.Dock="Top" Margin="10,4,10,6">
                         <Button Style="{StaticResource SmallButton}" Content="Wonderkids (≤19, PA 150+)" Command="{Binding WonderkidsCommand}" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="Clear filters" Command="{Binding ClearFiltersCommand}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Shortlist all shown" Command="{Binding ShortlistAllShownCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Clear shortlist" Command="{Binding ClearShortlistCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Export shortlist" Command="{Binding ExportShortlistCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Import shortlist" Command="{Binding ImportShortlistCommand}" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="{Binding AttributeButtonLabel}" Command="{Binding ToggleAttributeFiltersCommand}"
                                 ToolTip="Only show players with at least these attribute values" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="Columns…" Click="ChooseColumns"/>
