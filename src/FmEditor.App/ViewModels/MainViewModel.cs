@@ -236,6 +236,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 .ToList());
             if (_session != session) return; // re-attached meanwhile
             _allStaff = staff;
+            int refrozen = RestoreFreezes(session, !readOnly);
             MarkShortlisted();
 
             var clubs = await clubsTask;
@@ -243,7 +244,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _allClubs = clubs;
             CreateMassEditors();
             ApplyFilter();
-            Status = $"Attached to FM27{(readOnly ? " read-only" : "")} (layout {layout.Build}). {players.Count:N0} players, {staff.Count:N0} staff and {clubs.Count:N0} clubs loaded in {sw.Elapsed.TotalSeconds:N1}s.";
+            Status = $"Attached to FM27{(readOnly ? " read-only" : "")} (layout {layout.Build}). {players.Count:N0} players, {staff.Count:N0} staff and {clubs.Count:N0} clubs loaded in {sw.Elapsed.TotalSeconds:N1}s.{(refrozen > 0 ? $" {refrozen} frozen values put back." : "")}";
         }
         catch (Exception ex)
         {
@@ -418,8 +419,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         };
     }
 
-    private object? OpenPlayer(PlayerRow row) => Open(row.Name, () => new PlayerEditorViewModel(row.Summary, _originals, s => Status = s, _roles, FreezeFor(() => row.Summary.Player.IsCurrent)));
-    private object? OpenStaff(StaffRow row) => Open(row.Name, () => new StaffEditorViewModel(row.Summary, _originals, s => Status = s, FreezeFor(() => row.Summary.Staff.IsCurrent)));
+    private object? OpenPlayer(PlayerRow row) => Open(row.Name, () => new PlayerEditorViewModel(row.Summary, _originals, s => Status = s, _roles, FreezeFor(PlayerOwner(row), () => row.Summary.Player.IsCurrent)));
+    private object? OpenStaff(StaffRow row) => Open(row.Name, () => new StaffEditorViewModel(row.Summary, _originals, s => Status = s, FreezeFor(StaffOwner(row), () => row.Summary.Staff.IsCurrent)));
 
     private object? OpenClub(ClubRow row) => Open(row.Name, () =>
     {
@@ -546,6 +547,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _session?.Dispose();
         _session = null;
         _originals.Clear();
+        _freezesRestored = false;
         _allPlayers = [];
         _allStaff = [];
         _allClubs = [];
