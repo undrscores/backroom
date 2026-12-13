@@ -70,10 +70,10 @@
 
   "staffAttributes": {
     "verified": "decoded and verified 2026-12-09 on Milou Lont with four live-edit rounds. 18 of the 26 bytes are named; the 8 Unknown ones never appear in the UI",
-    "notes": "26 values stored x5 (1-100), after the 26 tendency bytes. Offsets are from the start of the NON_PLAYING_DATA block data. Authority and Working With Youngsters are in the tendency bytes (15 and 12). Determination is not located: not in this block, not in tendency bytes 2/4/5/6/12/15/18/19/22, not in personality 2/4. Adaptability is in the staff personality block.",
+    "notes": "26 values stored x5 (1-100), after the 26 tendency bytes. Offsets are from the start of the NON_PLAYING_DATA block data. Authority and Working With Youngsters are in the tendency bytes (15 and 12). Determination is block position 13 (the tendency-sized slot that holds a 1-100 value): found by comparing Klopp 98 (Outstanding), Guardiola 80 (Very Good) and Lojna 1 (Unsuited), then confirmed by a live edit (65 showed Good). Adaptability is in the staff personality block.",
     "scale": 5,
     "fields": {
-      "Unknown26": 26,
+      "Determination": 13, "Unknown26": 26,
       "Goalkeeping": 27, "JudgingPlayerAbility": 28, "JudgingPlayerPotential": 29, "PeopleManagement": 30,
       "Motivating": 31, "Physiotherapy": 32, "TacticalKnowledge": 33, "Attacking": 34, "Defending": 35,
       "Fitness": 36, "Possession": 37, "Technical": 38, "Tactical": 39,
@@ -85,7 +85,7 @@
 
   "staffTendencies": {
     "verified": false,
-    "notes": "First 26 bytes, mostly 1-20 stored directly. Byte 13 holds a 1-100 value and is left out until identified.",
+    "notes": "First 26 bytes, mostly 1-20 stored directly. Byte 13 holds a 1-100 value: it is staff Determination, listed under staffAttributes.",
     "scale": 1,
     "fields": {
       "Tendency 01": 0, "Tendency 02": 1, "Tendency 03": 2, "Tendency 04": 3, "Tendency 05": 4,

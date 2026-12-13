@@ -42,7 +42,7 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Personality | All 8 traits for players and staff (storage order confirmed in game), each with a plain-English hint. Players show an **estimated FM label** and a **Set personality type** dropdown for the 39 labels, built from the published label rules (FMScout guide) with the Determination or Leadership each label needs. Six labels were confirmed against the game; the rest are still being checked, and a few (Born Leader, Devoted) may be shown as a neighbouring label | ✅ / 🔶 labels being verified |
 | Quick actions | Attributes ±1, PA 200, CA = PA, ideal hidden attributes | ✅ |
 | Undo | Exact per-session revert of every player/staff you opened | ✅ |
-| Staff | ~55k staff: list, search, edit 21 of 22 attributes (Coaching / Mental / Knowledge / Scouting / Medical tabs) and personality | ✅ Determination not located yet |
+| Staff | ~55k staff: list, search, edit all 22 attributes, including Determination (Coaching / Mental / Knowledge / Scouting / Medical tabs), and personality | ✅ |
 | Contracts | Weekly wage (in the currency you pick in the top bar, or the club's own) and expiry date, for players and staff. Wage and "Expires by" in the list and filters; CSV export | ✅ confirmed in game (FM rounds the wage it displays) |
 | Bonuses and clauses | **Experimental** (tick it in the top bar): appearance fee, goal bonus, clean sheet bonus, unused substitute fee, landmark goal bonus, wage-after-N-games clauses, yearly wage rise and relegation wage drop in the Contract panel, in your display currency. Confirmed in game; FM shows the change after the next day passes. Existing entries only (adding or removing is not supported) | ✅ |
 | Release clauses | Minimum fee and relegation release clauses are editable in the Contract panel next to wage and expiry | ✅ |
@@ -111,7 +111,7 @@ docs/                   Reverse-engineering guide: how everything was found, and
 ```
 
 ## Contributing
-The most valuable help is **mapping more fields**: staff Determination, contract bonuses
+The most valuable help is **mapping more fields**: contract bonuses
 and clauses, and bans. `docs/reverse-engineering.md` explains the techniques: value scans, RTTI, statistics across all
 players, and test edits. When FM updates, a new `layouts/fm27-<build>.json` is usually all that's needed.
 

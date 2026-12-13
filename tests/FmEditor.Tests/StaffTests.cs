@@ -93,4 +93,18 @@ public class StaffTests
         restore();
         Assert.Equal(7975, staff.Numbers[2].Get());
     }
+
+    [Fact]
+    public void Determination_is_block_position_13_stored_times_five()
+    {
+        // Klopp 98 (Outstanding), Guardiola 80 (Very Good), Lojna 1 (Unsuited); a live edit of 65 showed Good.
+        var staff = Build();
+        Assert.Equal(70, staff.Attributes.GetRaw("Determination"));
+        Assert.Equal(14, staff.Attributes.Get("Determination"));
+        Assert.DoesNotContain("Determination", staff.Tendencies.Names);
+        Assert.Same(staff.Attributes, staff.GroupFor("Determination"));
+
+        staff.GroupFor("Determination").Set("Determination", 13);
+        Assert.Equal(65, staff.Attributes.GetRaw("Determination"));
+    }
 }

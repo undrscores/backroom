@@ -55,7 +55,11 @@ how the UI asks the engine for data.
   4. Rounds 3 and 4: probe candidate bytes elsewhere with a distinct level per candidate, then verify.
   Result: 18 of the 26 attribute bytes are named (the other 8 never appear in the UI). Adaptability is in the
   staff personality block (+0x170); Authority and Working With Youngsters are in the 26 "tendency" bytes (indexes
-  15 and 12, 1–20 scale). Determination is still not located.
+  15 and 12, 1–20 scale). **Determination** is the tendency-sized slot at block position 13 (object +0x1D), stored ×5
+  like the attributes. Found with `staffcompare` (Klopp 98 Outstanding, Guardiola 80 Very Good, Lojna 1 Unsuited: the only
+  byte of the object that was in that order and in the block), then confirmed by a live edit (65 showed Good). Earlier
+  rounds had ruled out the other tendency bytes, the eight unnamed attribute bytes and +0x18D/+0x18E/+0x190/+0x23B/+0xD5/+0xD7.
+  **Lesson:** compare a few people whose in-game words you know before probing by writing: it is faster and safer.
   **Lesson:** an attribute that does *not* change in a round proves nothing. Its value may already map to the word
   you wrote (that is how Working With Youngsters was misplaced at first). Verify "unchanged" ones separately.
   The same word-encoding trick works for any attribute FM shows as text.

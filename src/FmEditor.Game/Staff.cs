@@ -20,7 +20,7 @@ public sealed class Staff
     public bool IsCurrent => _guard.IsCurrent;
 
     /// <summary>
-    /// 26 staff attributes (stored ×5). 19 are named; the rest never appear in FM's UI.
+    /// 26 staff attributes (stored ×5) plus Determination at position 13. The unnamed ones never appear in FM's UI.
     /// This group starts at the same address as <see cref="Tendencies"/> and spans both blocks (52 bytes),
     /// so <c>Attributes.ReadAll()</c> is a complete snapshot of the staff's rated values.
     /// </summary>
