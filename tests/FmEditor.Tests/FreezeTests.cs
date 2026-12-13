@@ -193,4 +193,17 @@ public class FreezeTests
         }
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     }
+
+    [Fact]
+    public void One_lock_can_be_released_by_person_and_field_name()
+    {
+        var (mem, _, freezes, _, _) = Build();
+        freezes.Freeze(mem, (nint)At, 1, "Mental/Determination", () => true, "S:7|Izabela");
+        freezes.Freeze(mem, (nint)At + 1, 1, "Mental/Anticipation", () => true, "S:7|Izabela");
+
+        Assert.False(freezes.Unfreeze("S:8|Other", "Mental/Determination"));
+        Assert.True(freezes.Unfreeze("S:7|Izabela", "Mental/Determination"));
+        Assert.False(freezes.IsFrozen((nint)At));
+        Assert.True(freezes.IsFrozen((nint)At + 1));
+    }
 }

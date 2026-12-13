@@ -118,6 +118,20 @@ public partial class MainWindow : Window
         _changes.Reload();
     }
 
+    private FrozenWindow? _frozen;
+
+    private void ShowFrozen(object sender, RoutedEventArgs e)
+    {
+        if (_frozen is null)
+        {
+            _frozen = new FrozenWindow(_model) { Owner = this };
+            _frozen.Closed += (_, _) => _frozen = null;
+            _frozen.Show();
+        }
+        _frozen.Activate();
+        _frozen.Reload();
+    }
+
     private void ShowComparison(object sender, RoutedEventArgs e)
     {
         if (_model.BuildComparison() is { } c) new CompareWindow(c.Left, c.Right, c.Rows) { Owner = this }.Show();

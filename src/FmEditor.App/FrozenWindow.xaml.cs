@@ -1,0 +1,32 @@
+using System.Windows;
+using FmEditor.App.ViewModels;
+
+namespace FmEditor.App;
+
+/// <summary>Every locked value, including those waiting for a person who is not in this save, each with its own Unfreeze.</summary>
+public partial class FrozenWindow : Window
+{
+    private readonly MainViewModel _model;
+
+    public FrozenWindow(MainViewModel model)
+    {
+        InitializeComponent();
+        _model = model;
+    }
+
+    public void Reload()
+    {
+        var items = _model.ListFrozen();
+        List.ItemsSource = items;
+        Count.Text = items.Count == 0 ? "Nothing is frozen." : $"{items.Count:N0} frozen value(s).";
+    }
+
+    private void RefreshList(object sender, RoutedEventArgs e) => Reload();
+
+    private void UnfreezeOne(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not FrozenItem item) return;
+        _model.Unfreeze(item);
+        Reload();
+    }
+}

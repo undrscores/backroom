@@ -11,8 +11,15 @@ namespace FmEditor.App.ViewModels;
 public sealed partial class MainViewModel
 {
     [ObservableProperty] private int _frozenCount;
-    public bool HasFrozen => FrozenCount > 0;
-    public string FrozenText => FrozenCount == 1 ? "1 value frozen" : $"{FrozenCount:N0} values frozen";
+    [ObservableProperty] private int _waitingCount;
+    public bool HasFrozen => FrozenCount > 0 || WaitingCount > 0;
+    public string FrozenText => (FrozenCount == 1 ? "1 value frozen" : $"{FrozenCount:N0} values frozen") + (WaitingCount > 0 ? $" (+{WaitingCount:N0} waiting)" : "");
+
+    partial void OnWaitingCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(HasFrozen));
+        OnPropertyChanged(nameof(FrozenText));
+    }
 
     /// <summary>True once the saved locks have been put back; until then nothing is written to the settings, so they cannot be lost.</summary>
     private bool _freezesRestored;
@@ -79,6 +86,7 @@ public sealed partial class MainViewModel
         _freezesRestored = true;
         _savedFreezeVersion = session.Freezes.Version;
         FrozenCount = session.Freezes.Count;
+        WaitingCount = _pendingFreezes.Count;
         return restored;
     }
 
@@ -98,6 +106,7 @@ public sealed partial class MainViewModel
         if (session is null)
         {
             FrozenCount = 0;
+            WaitingCount = 0;
             return;
         }
         try
@@ -115,6 +124,29 @@ public sealed partial class MainViewModel
             Status = $"Could not keep values frozen: {ex.Message}";
         }
         FrozenCount = session.Freezes.Count;
+        WaitingCount = _pendingFreezes.Count;
+    }
+
+    /// <summary>Every lock, including the ones waiting for a person who is not in this save.</summary>
+    public IReadOnlyList<FrozenItem> ListFrozen()
+    {
+        var live = _session?.Freezes.Saved() ?? [];
+        return [.. live.Select(f => new FrozenItem(f, false)), .. _pendingFreezes.Select(f => new FrozenItem(f, true))
+            .OrderBy(i => i.Person, StringComparer.CurrentCultureIgnoreCase).ThenBy(i => i.Field)];
+    }
+
+    public void Unfreeze(FrozenItem item)
+    {
+        if (item.Waiting) _pendingFreezes.RemoveAll(p => p.Owner == item.Lock.Owner && p.Key == item.Lock.Key);
+        else _session?.Freezes.Unfreeze(item.Lock.Owner, item.Lock.Key);
+        EnforceFreezes();
+        // Show the real lock state on the person who is open.
+        Editor = Mode switch
+        {
+            ViewMode.Staff => SelectedStaff is null ? null : OpenStaff(SelectedStaff),
+            ViewMode.Clubs => Editor,
+            _ => SelectedPlayer is null ? null : OpenPlayer(SelectedPlayer),
+        };
     }
 
     [RelayCommand]
@@ -123,6 +155,7 @@ public sealed partial class MainViewModel
         _session?.Freezes.Clear();
         _pendingFreezes.Clear();
         FrozenCount = 0;
+        WaitingCount = 0;
         // Reopen the editor so every lock box shows its real state.
         Editor = Mode switch
         {
@@ -132,4 +165,17 @@ public sealed partial class MainViewModel
         };
         Status = "Everything unfrozen.";
     }
+}
+
+/// <summary>One line of the frozen-values window.</summary>
+public sealed record FrozenItem(SavedFreeze Lock, bool Waiting)
+{
+    /// <summary>"P:12|Jane Smith" -> "Jane Smith".</summary>
+    public string Person => Lock.Owner[(Lock.Owner.IndexOf('|') + 1)..];
+    public string Kind => Lock.Owner.StartsWith("S:") ? "Staff" : "Player";
+
+    /// <summary>"Mental/Determination" -> "Mental · Determination"; "#/Current ability" -> "Current ability".</summary>
+    public string Field => Lock.Key.StartsWith("#/") ? Lock.Key[2..] : Lock.Key.Replace("/", " · ");
+
+    public string State => Waiting ? "Waiting: not in this save" : "Active";
 }

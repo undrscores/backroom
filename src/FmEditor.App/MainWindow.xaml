@@ -112,7 +112,7 @@
                                                     Value="{Binding Value}" VerticalAlignment="Center" Margin="8,0"/>
                                             <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
                                                      HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
-                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
+                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -161,7 +161,7 @@
                                             IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
                                     <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
                                              HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
-                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
+                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -313,7 +313,7 @@
                         IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
                 <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
                          HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
-                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
+                                                     <CheckBox Grid.Column="3" Content="🔒" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
             </Grid>
         </DataTemplate>
 
@@ -453,6 +453,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding HasFrozen, Converter={StaticResource Visible}}">
                     <TextBlock Text="🔒" Margin="0,0,4,0" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding FrozenText}" Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                    <Button Content="List…" Click="ShowFrozen" Margin="8,0,0,0" ToolTip="See every frozen value and release them one by one"/>
                     <Button Content="Unfreeze all" Command="{Binding UnfreezeEverythingCommand}" Margin="8,0,0,0" ToolTip="Release every frozen value, for everyone"/>
                 </StackPanel>
                 <Button DockPanel.Dock="Right" Content="Changes…" Click="ShowChanges" Margin="12,0,0,0" ToolTip="Everything edited since you attached, with one-click revert"/>
