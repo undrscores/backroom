@@ -109,9 +109,36 @@ public partial class MainWindow
                 Add($"Paste only positions{onto}", () => _model.PasteOntoSelection(CopyParts.Positions));
                 Add($"Paste only personality{onto}", () => _model.PasteOntoSelection(CopyParts.Personality));
             }
+            menu.Items.Add(new Separator());
+            Add("Save as template", () => _model.SaveTemplate(), count == 1);
+            if (_model.TemplateNames.Count > 0)
+            {
+                string onto = count > 1 ? $" onto {count:N0} players" : "";
+                var apply = new MenuItem { Header = $"Apply template{onto}" };
+                var delete = new MenuItem { Header = "Delete template" };
+                foreach (var template in _model.TemplateNames)
+                {
+                    var item = new MenuItem { Header = template };
+                    item.Items.Add(MenuAction("Everything", () => _model.ApplyTemplate(template, CopyParts.All)));
+                    item.Items.Add(MenuAction("Only attributes", () => _model.ApplyTemplate(template, CopyParts.Attributes)));
+                    item.Items.Add(MenuAction("Only positions", () => _model.ApplyTemplate(template, CopyParts.Positions)));
+                    item.Items.Add(MenuAction("Only personality", () => _model.ApplyTemplate(template, CopyParts.Personality)));
+                    apply.Items.Add(item);
+                    delete.Items.Add(MenuAction(template, () => _model.DeleteTemplate(template)));
+                }
+                menu.Items.Add(apply);
+                menu.Items.Add(delete);
+            }
         }
         menu.Items.Add(new Separator());
         Add("Show changes…", () => ShowChanges(this, new RoutedEventArgs()));
+    }
+
+    private static MenuItem MenuAction(string header, Action action)
+    {
+        var item = new MenuItem { Header = header };
+        item.Click += (_, _) => action();
+        return item;
     }
 
     private void TryCopyText(string text)

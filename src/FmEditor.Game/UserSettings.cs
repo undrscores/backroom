@@ -33,6 +33,9 @@ public sealed class UserSettings
     /// <summary>Named filter combinations the user saved.</summary>
     public Dictionary<string, FilterPreset> Presets { get; set; } = [];
 
+    /// <summary>Saved sets of attributes, positions and personality that can be applied to any player.</summary>
+    public Dictionary<string, PlayerTemplate> Templates { get; set; } = [];
+
     public static string Key(int personId, string name) => $"{personId}|{name}";
 
     /// <summary>%APPDATA%\FM27LiveEditor, or FMEDITOR_SETTINGS_DIR for automated checks.</summary>

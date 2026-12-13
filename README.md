@@ -23,6 +23,7 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Several at once | Ctrl/Shift-click rows to shortlist or mass edit just those; right-click for the row menu | ✅ |
 | Attribute filters | Only players with at least the values you set, e.g. Pace 15 and Finishing 14 | ✅ |
 | Copy attributes | Copy a player's attributes, positions and personality onto others | ✅ |
+| Player templates | Right-click a player, **Save as template**, then apply it (everything, or just attributes, positions or personality) to one or many players, in any save. Kept between runs | ✅ |
 | Squad overview | Your club's wage bill, average age, contracts running out and cover for each position | ✅ |
 | Player list | ~56k players in under a second. Sort by name, age, club, best positions, CA, PA | ✅ |
 | Search & filters | Name / club / nation search, position (15+), max age, min CA, min PA, **Wonderkids** preset | ✅ |

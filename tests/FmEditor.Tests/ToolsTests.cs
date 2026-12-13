@@ -125,3 +125,16 @@ public class ToolsTests
         Assert.Equal(("B", 1), (report.Positions[1].Best!.Name, report.Positions[1].Cover));
     }
 }
+
+public class TemplateTests
+{
+    [Fact]
+    public void Template_round_trips_through_settings_text()
+    {
+        var clip = new PlayerClipboard("Test", [1, 2, 3], [4, 5], [6]);
+        var back = PlayerTemplate.From(clip).ToClipboard("Test");
+        Assert.Equal(clip.Attributes, back.Attributes);
+        Assert.Equal(clip.Positions, back.Positions);
+        Assert.Equal(clip.Personality, back.Personality);
+    }
+}
