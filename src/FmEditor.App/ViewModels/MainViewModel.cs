@@ -281,6 +281,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnModeChanged(ViewMode value)
     {
+        ApplyFilter(); // the list for this tab is only built when it is shown
         Editor = value switch
         {
             ViewMode.Staff => SelectedStaff is null ? null : OpenStaff(SelectedStaff),
@@ -490,32 +491,41 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                    && (minRole is null || score >= minRole);
         }
 
-        Players = _allPlayers.Where(r =>
-                r.SearchKey.Contains(text, StringComparison.Ordinal)
-                && (myClub.Length == 0 || r.Club == myClub)
-                && (!ShortlistOnly || r.Mark.IsSet)
-                && GenderFits(r.Summary.IsFemale)
-                && AgeFits(r.Age)
-                && (wanted.Count == 0 || (_layout is not null && AttributeFilter.Passes(wanted, r.Summary.Attributes, _layout.Attributes)))
-                && (minCa is null || r.CA >= minCa)
-                && (minPa is null || r.PA >= minPa)
-                && (expiresBy is null || (r.Summary.ContractExpiry is { } exp && exp.Year <= expiresBy))
-                && (posIndex < 0 || r.Summary.Positions[posIndex] >= 15)
-                && RoleMatches(r))
-            .ToList();
+        // Only the list on screen is rebuilt; switching tabs filters the other one.
+        if (Mode == ViewMode.Players)
+        {
+            var found = _allPlayers.Where(r =>
+                    r.SearchKey.Contains(text, StringComparison.Ordinal)
+                    && (myClub.Length == 0 || r.Club == myClub)
+                    && (!ShortlistOnly || r.Mark.IsSet)
+                    && GenderFits(r.Summary.IsFemale)
+                    && AgeFits(r.Age)
+                    && (wanted.Count == 0 || (_layout is not null && AttributeFilter.Passes(wanted, r.Summary.Attributes, _layout.Attributes)))
+                    && (minCa is null || r.CA >= minCa)
+                    && (minPa is null || r.PA >= minPa)
+                    && (expiresBy is null || (r.Summary.ContractExpiry is { } exp && exp.Year <= expiresBy))
+                    && (posIndex < 0 || r.Summary.Positions[posIndex] >= 15)
+                    && RoleMatches(r))
+                .ToList();
 
-        // When a specific role is chosen the point is to see who is best at it, so rank by that role.
-        if (role is not null) Players = Players.OrderByDescending(r => r.RoleScore).ToList();
-
-        Staff = _allStaff.Where(r =>
-                r.SearchKey.Contains(text, StringComparison.Ordinal)
-                && (myClub.Length == 0 || r.Club == myClub)
-                && (!ShortlistOnly || r.Mark.IsSet)
-                && GenderFits(r.Summary.IsFemale)
-                && AgeFits(r.Age))
-            .ToList();
-
-        Clubs = _allClubs.Where(r => r.SearchKey.Contains(text, StringComparison.Ordinal)).ToList();
+            // When a specific role is chosen the point is to see who is best at it, so rank by that role.
+            if (role is not null) found = found.OrderByDescending(r => r.RoleScore).ToList();
+            Players = Sorted(found, "Players", PlayerKeys);
+        }
+        else if (Mode == ViewMode.Staff)
+        {
+            Staff = Sorted(_allStaff.Where(r =>
+                    r.SearchKey.Contains(text, StringComparison.Ordinal)
+                    && (myClub.Length == 0 || r.Club == myClub)
+                    && (!ShortlistOnly || r.Mark.IsSet)
+                    && GenderFits(r.Summary.IsFemale)
+                    && AgeFits(r.Age))
+                .ToList(), "Staff", StaffKeys);
+        }
+        else
+        {
+            Clubs = Sorted(_allClubs.Where(r => r.SearchKey.Contains(text, StringComparison.Ordinal)).ToList(), "Clubs", ClubKeys);
+        }
 
         // The mass-edit panels describe "the list as filtered", so keep their previews in step.
         // Only the visible one: the clubs preview opens every club in memory, and the others refresh when you switch tabs.

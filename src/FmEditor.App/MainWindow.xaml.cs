@@ -58,28 +58,24 @@ public partial class MainWindow : Window
         _model.SaveSettings();
     }
 
-    /// <summary>A DataGrid forgets its sort whenever the list is replaced (every filter change), so re-apply it.</summary>
+    /// <summary>The model sorts the lists (a DataGrid sort stalls on 56,000 rows); the grid only shows the arrow.</summary>
     private void KeepSorting(DataGrid grid, string list)
     {
         grid.Sorting += (_, e) =>
         {
+            e.Handled = true;
             bool descending = e.Column.SortDirection == ListSortDirection.Ascending;
-            _model.Settings.Sorting[list] = new SortChoice(e.Column.SortMemberPath, descending);
+            foreach (var c in grid.Columns) c.SortDirection = null;
+            e.Column.SortDirection = descending ? ListSortDirection.Descending : ListSortDirection.Ascending;
+            _model.SetSort(list, e.Column.SortMemberPath, descending);
         };
 
         void Apply()
         {
-            var column = _model.Settings.Sorting.TryGetValue(list, out var sort)
-                ? grid.Columns.FirstOrDefault(c => c.SortMemberPath == sort.Column)
-                : null;
-
-            grid.Items.SortDescriptions.Clear();
             foreach (var c in grid.Columns) c.SortDirection = null;
-            if (column is null) return;
-
-            var direction = sort!.Descending ? ListSortDirection.Descending : ListSortDirection.Ascending;
-            grid.Items.SortDescriptions.Add(new SortDescription(sort.Column, direction));
-            column.SortDirection = direction;
+            if (!_model.Settings.Sorting.TryGetValue(list, out var sort)) return;
+            var column = grid.Columns.FirstOrDefault(c => c.SortMemberPath == sort.Column);
+            if (column is not null) column.SortDirection = sort.Descending ? ListSortDirection.Descending : ListSortDirection.Ascending;
         }
 
         DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, typeof(DataGrid))
