@@ -1,6 +1,6 @@
-# FM27 Live Editor (open source)
+# Backroom (open source)
 
-An open-source, real-time editor for **Football Manager 2027**: find and edit players and staff while the game is running.
+**Backroom** is an open-source, real-time editor for **Football Manager 2027**: find and edit players and staff while the game is running.
 It's a free, open alternative to closed-source tools like FMRTE (editing) and FM Genie Scout (scouting).
 
 ## Disclaimer
@@ -81,7 +81,7 @@ Prebuilt zips will appear under Releases once a version is tagged. To build it y
    ```powershell
    cd <the folder you cloned this repo into>
    dotnet build -c Release
-   .\src\FmEditor.App\bin\Release\net8.0-windows\FmEditor.exe
+   .\src\FmEditor.App\bin\Release\net8.0-windows\Backroom.exe
    ```
 3. The editor attaches by itself (or click **Attach to FM27**); pick a player and move the sliders. Reopen the player's screen in FM to see changes.
 
