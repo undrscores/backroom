@@ -6,7 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyName>FmEditor</AssemblyName>
+    <AssemblyName>Backroom</AssemblyName>
+    <Product>Backroom</Product>
     <RootNamespace>FmEditor.App</RootNamespace>
     <!-- Reading/writing another process's memory needs admin rights; Windows shows a UAC prompt on start. -->
     <ApplicationManifest>app.manifest</ApplicationManifest>
