@@ -56,6 +56,7 @@ public sealed record ClubRow(ClubSummary Summary)
     /// <summary>Balance in the club's own currency (what FM shows).</summary>
     public long Balance => Summary.Balance;
     public string Currency => Summary.Shown.Symbol;
+    public string SearchKey { get; } = TextSearch.Fold($"{Summary.Name}\n{Summary.Nation}");
 }
 
 public enum ViewMode { Players, Staff, Clubs }
@@ -216,6 +217,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Status = $"Attached to FM27 (layout {layout.Build}). {players.Count:N0} players loaded in {sw.Elapsed.TotalSeconds:N1}s. Loading staff...";
 
             // Staff load in the background so the player list is usable straight away.
+            var clubsTask = Task.Run(() => ClubIndex.Build(session.Process, layout, session.FindClubs(), session.VtableOf(layout.ClubFinance.ClassName!) ?? 0)
+                .Select(x => new ClubRow(x))
+                .OrderByDescending(r => r.Summary.BaseBalance)
+                .ToList());
             var staff = await Task.Run(() => StaffIndex.Build(session.Process, layout, session.FindStaff(), session.VtableOf(layout.Contract.ClassName!) ?? 0)
                 .Select(x => new StaffRow(x, x.AgeOn(_gameDate)) { SearchKey = TextSearch.Fold($"{x.Name}\n{x.Club}\n{x.Nation}") })
                 .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -224,10 +229,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _allStaff = staff;
             MarkShortlisted();
 
-            var clubs = await Task.Run(() => ClubIndex.Build(session.Process, layout, session.FindClubs(), session.VtableOf(layout.ClubFinance.ClassName!) ?? 0)
-                .Select(x => new ClubRow(x))
-                .OrderByDescending(r => r.Summary.BaseBalance)
-                .ToList());
+            var clubs = await clubsTask;
             if (_session != session) return;
             _allClubs = clubs;
             CreateMassEditors();
@@ -508,12 +510,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 && AgeFits(r.Age))
             .ToList();
 
-        Clubs = _allClubs.Where(r => TextSearch.Fold($"{r.Name}\n{r.Nation}").Contains(text, StringComparison.Ordinal)).ToList();
+        Clubs = _allClubs.Where(r => r.SearchKey.Contains(text, StringComparison.Ordinal)).ToList();
 
         // The mass-edit panels describe "the list as filtered", so keep their previews in step.
-        _massPlayers?.Refresh();
-        _massStaff?.Refresh();
-        _massClubs?.Refresh();
+        // Only the visible one: the clubs preview opens every club in memory, and the others refresh when you switch tabs.
+        MassEdit?.Refresh();
 
         OnPropertyChanged(nameof(ListCountText));
     }
