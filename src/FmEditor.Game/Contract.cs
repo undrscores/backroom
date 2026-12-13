@@ -99,7 +99,6 @@ public sealed class ContractView
 
     private const int AddonSize = 8;
     private const int MaxAddons = 24;
-    private const int MaxBaseAmount = 1_000_000;
 
     /// <summary>Address of the addon list and how many entries it holds, or null when this contract has none.</summary>
     private (nint Start, int Count)? AddonList()
@@ -131,6 +130,20 @@ public sealed class ContractView
         }
     }
 
+    /// <summary>A raw 32-bit value at an offset of the contract (for research on unnamed fields).</summary>
+    public int Extra(int offset) => _memory.Read<int>(Address + offset);
+
+    /// <summary>Every entry of the addon list, including kinds the editor does not understand (for research).</summary>
+    public IReadOnlyList<(int Index, ushort Type, int Amount, ushort Param)> RawAddons()
+    {
+        if (AddonList() is not { } list) return [];
+        var bytes = new byte[list.Count * AddonSize];
+        if (!_memory.TryReadBytes(list.Start, bytes)) return [];
+        return Enumerable.Range(0, list.Count)
+            .Select(i => (i, BitConverter.ToUInt16(bytes, i * AddonSize + 6), BitConverter.ToInt32(bytes, i * AddonSize), BitConverter.ToUInt16(bytes, i * AddonSize + 4)))
+            .ToList();
+    }
+
     /// <summary>Money in the display currency (rounded; FM rounds again when it shows it).</summary>
     public long ToDisplay(int baseAmount) => (long)Math.Round(baseAmount * Rate);
 
@@ -144,7 +157,7 @@ public sealed class ContractView
         if (addon.Unit == AddonUnit.Percent)
             _memory.Write(entry + 4, (ushort)Math.Clamp(value, 0, 100));
         else
-            _memory.Write(entry, (int)Math.Clamp((long)Math.Round(Math.Max(0, value) / Rate), 0, MaxBaseAmount));
+            _memory.Write(entry, (int)Math.Clamp((long)Math.Round(Math.Max(0, value) / Rate), 0, addon.MaxBase));
     }
 
     /// <summary>The raw addon list, for Revert and undo.</summary>

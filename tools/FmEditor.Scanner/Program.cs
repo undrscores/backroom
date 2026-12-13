@@ -301,6 +301,65 @@ if (args[0] == "contract")
     Console.WriteLine($"{who}: wage {c.CurrencySymbol}{c.Wage:N0}/week ({c.CurrencyName}; stored £{c.BaseWage:N0} x {c.Rate:0.###}), expires {c.Expiry:dd/MM/yyyy}, contract at 0x{c.Address:X}");
     return 0;
 }
+if (args[0] == "addonlist")
+{
+    // addonlist --name "Matías Vargas" [--staff]: prints every addon entry of one contract.
+    var layout = FmEditor.Game.GameLayout.Load(FmEditor.Game.GameLayout.FindLayoutFile()!);
+    using var session = FmEditor.Game.GameSession.Attach(layout, options.GetValueOrDefault("pid"), write: false);
+    string who = options.GetValueOrDefault("name") ?? "";
+    var c = options.ContainsKey("staff")
+        ? session.FindStaff().FirstOrDefault(s => s.FullName.Equals(who, StringComparison.OrdinalIgnoreCase))?.Contract
+        : session.FindPlayers().FirstOrDefault(p => p.FullName.Equals(who, StringComparison.OrdinalIgnoreCase))?.Contract;
+    if (c is null) { Console.WriteLine($"{who}: not found."); return 1; }
+    Console.WriteLine($"{who}: contract 0x{c.Address:X}, wage £{c.BaseWage} (x{c.Rate:0.###} {c.CurrencySymbol}), expires {c.Expiry:dd/MM/yyyy}");
+    foreach (var e in c.RawAddons())
+        Console.WriteLine($"  #{e.Index} type 0x{e.Type:X2} amount={e.Amount} (x rate = {e.Amount * c.Rate:N0}) param={e.Param}");
+    return 0;
+}
+if (args[0] == "clubaddons")
+{
+    // clubaddons --club "Jitex BK": every addon entry of every player of one club, by player.
+    var layout = FmEditor.Game.GameLayout.Load(FmEditor.Game.GameLayout.FindLayoutFile()!);
+    using var session = FmEditor.Game.GameSession.Attach(layout, options.GetValueOrDefault("pid"), write: false);
+    string club = options.GetValueOrDefault("club") ?? "";
+    var rows = FmEditor.Game.PlayerIndex.Build(session.Process, layout, session.FindPlayers(), session.VtableOf(layout.Contract.ClassName!) ?? 0)
+        .Where(p => p.Club == club).ToList();
+    Console.WriteLine($"{rows.Count} players at {club}");
+    foreach (var p in rows)
+    {
+        var c = p.Player.Contract;
+        if (c is null) continue;
+        string list = string.Join(" ", c.RawAddons().Select(e => $"[{e.Type:X2}:{e.Amount}/{e.Param}]"));
+        Console.WriteLine($"{p.Name,-28} £{c.BaseWage,-6} +A8={c.Extra(0xA8),-6} {list}");
+    }
+    return 0;
+}
+if (args[0] == "addontypes")
+{
+    // addontypes [--staff]: counts every contract addon type code across all contracts, with example values.
+    var layout = FmEditor.Game.GameLayout.Load(FmEditor.Game.GameLayout.FindLayoutFile()!);
+    using var session = FmEditor.Game.GameSession.Attach(layout, options.GetValueOrDefault("pid"), write: false);
+    var contracts = options.ContainsKey("staff")
+        ? session.FindStaff().Select(s => (s.FullName, s.Contract))
+        : session.FindPlayers().Select(p => (p.FullName, p.Contract));
+    var stats = new Dictionary<ushort, (int Count, List<string> Examples)>();
+    foreach (var (name, contract) in contracts)
+    {
+        if (contract is null) continue;
+        foreach (var e in contract.RawAddons())
+        {
+            if (!stats.TryGetValue(e.Type, out var s)) s = (0, []);
+            if (s.Examples.Count < 4) s.Examples.Add($"{name} 0x{contract.Address:X}#{e.Index} amount={e.Amount} param={e.Param}");
+            stats[e.Type] = (s.Count + 1, s.Examples);
+        }
+    }
+    foreach (var (type, (count, examples)) in stats.OrderBy(kv => kv.Key))
+    {
+        Console.WriteLine($"type 0x{type:X2} ({(FmEditor.Game.ContractAddon.IsKnown(type) ? ((FmEditor.Game.AddonType)type).ToString() : "UNKNOWN")}): {count:N0}");
+        foreach (var example in examples) Console.WriteLine($"    {example}");
+    }
+    return 0;
+}
 if (args[0] == "contractstats")
     return ContractStatsCommand(options);
 if (args[0] == "objstats")
