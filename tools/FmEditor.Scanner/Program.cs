@@ -331,6 +331,8 @@ if (args[0] == "clubaddons")
         if (c is null) continue;
         string list = string.Join(" ", c.RawAddons().Select(e => $"[{e.Type:X2}:{e.Amount}/{e.Param}]"));
         Console.WriteLine($"{p.Name,-28} £{c.BaseWage,-6} +A8={c.Extra(0xA8),-6} {list}");
+        var second = c.RawSecondList();
+        if (second.Length > 0) Console.WriteLine($"      second list: {string.Join(" | ", Enumerable.Range(0, second.Length / 16).Select(i => string.Join(" ", Enumerable.Range(0, 4).Select(j => BitConverter.ToInt32(second, i * 16 + j * 4).ToString()))))}");
     }
     return 0;
 }

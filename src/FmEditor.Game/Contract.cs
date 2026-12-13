@@ -133,6 +133,17 @@ public sealed class ContractView
     /// <summary>A raw 32-bit value at an offset of the contract (for research on unnamed fields).</summary>
     public int Extra(int offset) => _memory.Read<int>(Address + offset);
 
+    /// <summary>Raw bytes of the second list (+0x80..), 16-byte entries (for research).</summary>
+    public byte[] RawSecondList()
+    {
+        nint start = FmText.Pointer(_memory, Address + 0x80);
+        nint end = FmText.Pointer(_memory, Address + 0x88);
+        long bytes = end - start;
+        if (start == 0 || bytes <= 0 || bytes > 16 * 32) return [];
+        var buffer = new byte[bytes];
+        return _memory.TryReadBytes(start, buffer) ? buffer : [];
+    }
+
     /// <summary>Every entry of the addon list, including kinds the editor does not understand (for research).</summary>
     public IReadOnlyList<(int Index, ushort Type, int Amount, ushort Param)> RawAddons()
     {
