@@ -560,6 +560,13 @@
                         </StackPanel>
                     </StackPanel>
 
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,10,2">
+                        <ComboBox Width="190" Height="26" IsEditable="True" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}"
+                                  Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Type a name and click Save preset, or pick one to apply it"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Save preset" Command="{Binding SavePresetCommand}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Delete" Command="{Binding DeletePresetCommand}"/>
+                    </StackPanel>
+
                     <WrapPanel DockPanel.Dock="Top" Margin="10,4,10,6">
                         <Button Style="{StaticResource SmallButton}" Content="Wonderkids (≤19, PA 150+)" Command="{Binding WonderkidsCommand}" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="Clear filters" Command="{Binding ClearFiltersCommand}"/>

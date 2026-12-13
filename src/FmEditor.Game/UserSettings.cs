@@ -30,6 +30,9 @@ public sealed class UserSettings
     /// <summary>Attribute filters as "Name:minimum".</summary>
     public List<string> AttributeFilters { get; set; } = [];
 
+    /// <summary>Named filter combinations the user saved.</summary>
+    public Dictionary<string, FilterPreset> Presets { get; set; } = [];
+
     public static string Key(int personId, string name) => $"{personId}|{name}";
 
     /// <summary>%APPDATA%\FM27LiveEditor, or FMEDITOR_SETTINGS_DIR for automated checks.</summary>
@@ -66,3 +69,4 @@ public sealed class UserSettings
 }
 
 public sealed record SortChoice(string Column, bool Descending);
+public sealed record FilterPreset(Dictionary<string, string> Filters, List<string> AttributeFilters);

@@ -28,6 +28,7 @@ public sealed partial class MainViewModel
         Settings = UserSettings.Load(_settingsFolder);
         RestoreSettings();
         RestoreAttributeFilters();
+        LoadPresetNames();
     }
 
     // ---- Remembering the setup -------------------------------------------------------------------
@@ -62,13 +63,7 @@ public sealed partial class MainViewModel
     {
         Settings.Mode = Mode.ToString();
         Settings.AutoAttach = AutoAttach;
-        Settings.Filters = new()
-        {
-            ["search"] = SearchText, ["position"] = Position ?? AnyPosition, ["gender"] = Gender ?? AnyGender, ["minAge"] = MinAge, ["maxAge"] = MaxAge,
-            ["minCa"] = MinCa, ["minPa"] = MinPa, ["expiresBy"] = ExpiresBy, ["role"] = SelectedRole ?? BestRoleOption,
-            ["minRole"] = MinRole, ["requireFit"] = RequireFit ? "true" : "false",
-            ["onlyMyClub"] = OnlyMyClub ? "true" : "false", ["shortlistOnly"] = ShortlistOnly ? "true" : "false",
-        };
+        Settings.Filters = CaptureFilters();
         try
         {
             Settings.Save(_settingsFolder);

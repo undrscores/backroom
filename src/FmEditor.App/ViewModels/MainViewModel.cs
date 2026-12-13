@@ -441,6 +441,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ClearFilters()
     {
+        _holdFilter++;
         SearchText = "";
         Position = AnyPosition;
         Gender = AnyGender;
@@ -449,10 +450,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ClearAttributeFilters();
         SelectedRole = BestRoleOption;
         RequireFit = true;
+        _holdFilter--;
+        ApplyFilter();
     }
 
     private void ApplyFilter()
     {
+        if (_holdFilter > 0) return;
         var text = TextSearch.Fold(SearchText.Trim());
         var wanted = ActiveAttributeFilters();
         int? minAge = int.TryParse(MinAge, out var na) ? na : null;
