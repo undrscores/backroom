@@ -49,7 +49,7 @@ public static class PlayerIndex
     {
         int contractBytes = Math.Max(layout.Contract["expiryYear"] + 2, layout.Contract["signedDate"] + 4);
         var p = layout.Player;
-        int size = p.Size;
+        int size = p.Size + p.MaxShift;
         int pd = p["playingData"];
         int positionsAt = pd + layout.PlayingData["positions"];
         int attributesAt = pd + layout.PlayingData["attributes"];
@@ -64,30 +64,32 @@ public static class PlayerIndex
         Parallel.For(0, players.Count, () => new byte[size], (i, _, buf) =>
         {
             var player = players[i];
-            if (!memory.TryReadBytes(player.Address, buf)) return buf;
+            // Player-coaches are bigger: their person block (names, contract...) sits Shift bytes further on.
+            if (!memory.TryReadBytes(player.Address, buf.AsSpan(0, player.Size))) return buf;
+            int F(string field) => player.Field(field);
 
             nint Ptr(int offset) => (nint)BitConverter.ToInt64(buf, offset);
 
             // Names: field -> name entry (shared) -> text. Cache on the entry address.
-            string first = Cached(Ptr(p["firstName"]), 1);
-            string last = Cached(Ptr(p["lastName"]), 1);
+            string first = Cached(Ptr(F("firstName")), 1);
+            string last = Cached(Ptr(F("lastName")), 1);
 
-            nint team = Ptr(p["team"]);
+            nint team = Ptr(F("team"));
             nint club = team == 0 ? 0 : FmText.Pointer(memory, team + layout.Team["club"]);
             string clubName = club == 0 ? "" : Cached(club + layout.Club["name"], 1);
 
-            nint nation = Ptr(p["nation"]);
+            nint nation = Ptr(F("nation"));
             string nationName = nation == 0 ? "" : Cached(nation + layout.Nation["name"], 1);
 
-            ushort day = BitConverter.ToUInt16(buf, p["dateOfBirth"]);
-            ushort year = BitConverter.ToUInt16(buf, p["dateOfBirth"] + 2);
+            ushort day = BitConverter.ToUInt16(buf, F("dateOfBirth"));
+            ushort year = BitConverter.ToUInt16(buf, F("dateOfBirth") + 2);
             DateOnly? dob = year is > 1900 and < 2200 && day is >= 1 and <= 366
                 ? new DateOnly(year, 1, 1).AddDays(day - 1) : null;
 
             // Contract: wage (u16, base currency) and expiry (day-of-year u16 + year u16).
             int wage = 0;
             DateOnly? expiry = null, signed = null;
-            nint contractPtr = Ptr(p["contract"]);
+            nint contractPtr = Ptr(F("contract"));
             if (contractPtr != 0)
             {
                 Span<byte> cb = stackalloc byte[contractBytes];
@@ -112,13 +114,13 @@ public static class PlayerIndex
 
             result[i] = new PlayerSummary(
                 player,
-                BitConverter.ToInt32(buf, p["personId"]),
+                BitConverter.ToInt32(buf, F("personId")),
                 $"{first} {last}".Trim(),
                 clubName,
                 nationName,
                 dob,
-                BitConverter.ToInt16(buf, p["currentAbility"]),
-                BitConverter.ToInt16(buf, p["potentialAbility"]),
+                BitConverter.ToInt16(buf, F("currentAbility")),
+                BitConverter.ToInt16(buf, F("potentialAbility")),
                 positions,
                 buf.AsSpan(attributesAt, attributeCount).ToArray())
             {
@@ -126,7 +128,7 @@ public static class PlayerIndex
                 WageBase = wage,
                 ContractExpiry = expiry,
                 ContractSigned = signed,
-                IsFemale = Gender.IsFemale(buf[p["genderFlags"]]),
+                IsFemale = Gender.IsFemale(buf[F("genderFlags")]),
             };
             return buf;
         }, _ => { });

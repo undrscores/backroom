@@ -182,9 +182,33 @@ how the UI asks the engine for data.
   IK Zenith link `[Jitex][Zenith]`, and for Real Madrid `[Real Madrid][Jitex]` (order differs; direction/type
   not decoded). `03 32 32` bytes sit beside the pointers (maybe type and percentages). Swapping the other club's pointer
   looks feasible; adding or removing links means resizing an array the game owns, which has not been attempted.
+### Shifted person blocks (player-coaches, the human manager)
+From [FMLibreEditor](https://github.com/tozmoz/FMLibreEditor) (GPL-3.0, `docs/recon/fm27-gamepass-0.9.2355.md`,
+`profiles/fm27/layout.toml`); our code follows it but **we have not checked it in game yet**: run
+`FmEditor.Scanner checkshifts` and compare the names and clubs it lists with the game.
+- **Player-coaches** have a class of their own (so the `ACTUAL_PLAYER` scan misses them) and 0xF8 extra bytes at
+  +0x288: everything from the person block on (ID, names, nation, personality, birth date, contract, gender flags) sits
+  0xF8 further. Team, playing data, reputation, CA/PA, height, fitness and happiness stay put. 0xF8 is exactly the
+  distance from a staff object's NON_PLAYING_DATA (+0x8) to its person block (+0x100), so the extra block is the
+  player-coach's coaching side: the editor finds player-coaches through a NON_PLAYING_DATA that has a player's
+  PLAYING_DATA vtable 0x288 − 0x148 bytes before it. They are also listed as staff.
+- **The human manager** (`db::HUMAN_NON_PLAYER`) keeps 0x340 bytes of his own between the NON_PLAYING_DATA and the
+  person block, so his person block is at +0x440. The same class holds an account placeholder with a name but no birth
+  date or contract; it is skipped.
+- The layout lists `personBlock` and `personBlockShifts` per object; `PersonBlock.Detect` picks, for each object, the
+  shift under which its ID is set and its first and last names read as names.
+
+### Save counter
+`.?AVGAME_UI@game_plugin@@` is one object whose u64 at +0x100 counts the saves loaded since the game started: loading
+a save adds one, saving does not, starting a new game from the main menu does not (the lists are empty then). Found by
+FMLibreEditor (their issue #122). The editor finds it in the same heap pass as the players (by vtable; if there are
+several, the one a static of `game_plugin.dll` points at), reads the count when it reads the lists, and refuses every
+write once it differs. `FmEditor.Scanner checkshifts` prints it.
+
 ### Open leads
 - `db::STADIUM`, `db::COMP`, scouting budget (above).
-- Reputation labels: work out which of +0x25E/+0x260 is current vs home.
+- Reputation labels: work out which of +0x25E/+0x260 is current vs home. FMLibreEditor's layout has home at +0x25E,
+  current at +0x260 (staff: home +0xD4, current +0xD6), the other way round from ours.
 
 ## Step 1: Find one player's attribute block (scanner)
 1. Load a save (use a **copy**). Open a player you know well and write down their **14 technical attributes**,

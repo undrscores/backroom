@@ -3,13 +3,20 @@ using FmEditor.Memory;
 namespace FmEditor.Game;
 
 /// <summary>Thrown instead of writing when an address no longer holds the object it was opened for.</summary>
-public sealed class StaleObjectException() : InvalidOperationException(
-    "The game has moved or replaced this item (another save loaded?), so nothing was written. Click Attach again.");
+public sealed class StaleObjectException(string? message = null) : InvalidOperationException(message ??
+    "The game has moved or replaced this item (another save loaded?), so nothing was written. Click Attach again.")
+{
+    /// <summary>Thrown when FM27 has loaded a save (the same one or another) since the editor read its lists.</summary>
+    public static StaleObjectException SaveLoaded() =>
+        new("FM27 has loaded a save since the editor read it, so nothing was written. Click Attach to FM27 again.");
+}
 
 /// <summary>
 /// Game objects are reused when a save is loaded, so an address remembered earlier can hold somebody else later.
 /// This wraps <see cref="IMemory"/>, remembers the bytes that identify one object (class pointer, ID, name pointers)
-/// and checks them again before every write.
+/// and checks them again before every write. When it writes through a <see cref="WriteJournal"/>, it also refuses once the
+/// game has loaded a save since the lists were read: a reload can put the same person back at the same address, which
+/// the bytes alone cannot tell.
 /// </summary>
 public sealed class ObjectGuard : IMemory
 {
@@ -40,13 +47,16 @@ public sealed class ObjectGuard : IMemory
         return memory.TryReadBytes(address, bytes) ? BitConverter.ToInt64(bytes) : null;
     }
 
-    public bool IsCurrent => _stillThere();
+    public bool IsCurrent => SameSave && _stillThere();
+
+    private bool SameSave => _memory is not WriteJournal journal || journal.IsSameSave;
 
     public bool TryReadBytes(nint address, Span<byte> buffer) => _memory.TryReadBytes(address, buffer);
 
     public bool TryWriteBytes(nint address, ReadOnlySpan<byte> data)
     {
-        if (!IsCurrent) throw new StaleObjectException();
+        if (!SameSave) throw StaleObjectException.SaveLoaded();
+        if (!_stillThere()) throw new StaleObjectException();
         (_memory as WriteJournal)?.Record(this, address, data);
         return _memory.TryWriteBytes(address, data);
     }

@@ -66,6 +66,8 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 
 ## Safety
 - Before every write the editor checks that the address still holds the same player, staff member, club or contract. If you load another save, it refuses to write until you click **Attach** again.
+- It also checks the game's own count of saves loaded since it started. A reload can put the same player back at the same address, which the check above cannot see; the count always goes up, so nothing is written (and nothing is held frozen) after any load until the lists are read again. Auto-attach uses the same count to notice the load. (Found by [FMLibreEditor](https://github.com/tozmoz/FMLibreEditor).)
+- Player-coaches and your own manager keep their names, personality, birth date and contract further along in memory than other people do. The editor works out where for each person from their names, so edits to them land in the right place. Player-coaches are listed as players too.
 - If the game's version differs from the one the layout was made for, it asks before allowing any edit.
 - **Revert changes** and mass-edit undo only cover the current attach.
 

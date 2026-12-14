@@ -18,6 +18,9 @@
   "player": {
     "class": ".?AVACTUAL_PLAYER@db@@",
     "size": "0x3C8",
+    "personBlock": "0x288",
+    "personBlockShifts": ["0x0", "0xF8"],
+    "personBlockNotes": "Player-coaches (their own class, found through the db::NON_PLAYING_DATA they carry at +0x288) have that 0xF8-byte block in front of the person part, so every field from +0x288 on sits 0xF8 further: ID, names, nation, personality, birth date, contract, gender flags. Team, playing data (attributes, positions), reputation, CA/PA, height, fitness and happiness stay put. From FMLibreEditor's notes (docs/recon/fm27-gamepass-0.9.2355.md, checked there on Paul Ifill); not yet checked in game by us.",
     "fields": {
       "team": "0x130",
       "playingData": "0x148",
@@ -46,6 +49,9 @@
   "staff": {
     "notes": "Non-players. 0x240 bytes, no own RTTI at +0; found via the embedded NON_PLAYING_DATA. Person part at +0x100 mirrors the player's at +0x288.",
     "size": "0x240",
+    "personBlock": "0x100",
+    "personBlockShifts": ["0x0", "0x340"],
+    "personBlockNotes": "The human manager's object (db::HUMAN_NON_PLAYER) keeps 0x340 bytes of his own in front of the person part, so ID, names, nation, personality, birth date, contract and gender flags sit 0x340 further. The embedded NON_PLAYING_DATA (attributes) and reputation stay put. From FMLibreEditor's notes (docs/recon/fm27-gamepass-0.9.2355.md, fm27-staff.md); not yet checked in game by us.",
     "notes2": "genderFlags (+0x119, person part +0x19, same as player +0x2A1): bit 0x10 set = woman, clear = man. Found by splitting known women from known men (scanner splitby) and checked on 83k players.",
     "fields": {
       "nonPlayingData": "0x8",
@@ -61,6 +67,12 @@
       "worldReputation": "0xD8",
       "genderFlags": "0x119"
     }
+  },
+
+  "gameUi": {
+    "class": ".?AVGAME_UI@game_plugin@@",
+    "notes": "The game's one GAME_UI object. loads (u64) counts the saves loaded since the game started: loading a save adds one, saving does not. Writes are refused once it differs from when the lists were read. From FMLibreEditor (docs/DEVELOPING.md, 'When the game loads a save', issue #122); same place on every FM27 build they checked.",
+    "fields": { "loads": "0x100" }
   },
 
   "nonPlayingData": {

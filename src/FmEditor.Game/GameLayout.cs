@@ -13,6 +13,24 @@ public sealed record ObjectLayout(string? ClassName, int Size, IReadOnlyDictiona
         Fields.TryGetValue(field, out int offset) ? offset : throw new KeyNotFoundException($"Layout has no field '{field}'.");
 
     public bool Has(string field) => Fields.ContainsKey(field);
+
+    /// <summary>
+    /// Where the person block starts (IDs, names, nation, personality, birth date, contract), or null when the object
+    /// has none. Some classes put extra data in front of it, so every field from here on sits further along.
+    /// </summary>
+    public int? PersonBlock { get; init; }
+
+    /// <summary>How far the person block can be pushed along, smallest first; [0] for objects that are never shifted.</summary>
+    public IReadOnlyList<int> PersonBlockShifts { get; init; } = [0];
+
+    public int MaxShift => PersonBlockShifts.Max();
+
+    /// <summary>The offset of <paramref name="field"/> in an object whose person block is pushed along by <paramref name="shift"/>.</summary>
+    public int At(string field, int shift)
+    {
+        int offset = this[field];
+        return PersonBlock is { } start && offset >= start ? offset + shift : offset;
+    }
 }
 
 /// <summary>Where things live in memory for one game build. Loaded from layouts/fm27-&lt;build&gt;.json.</summary>
@@ -45,8 +63,11 @@ public sealed class GameLayout
     public required FieldGroupLayout StaffAttributes { get; init; }
     public required FieldGroupLayout StaffTendencies { get; init; }
 
+    /// <summary>The game's one GAME_UI object, which counts the saves loaded since the game started; null if the layout has none.</summary>
+    public ObjectLayout? GameUi { get; init; }
+
     /// <summary>Extra classes to locate at attach time if present (e.g. staff). Missing ones are skipped.</summary>
-    public IReadOnlyList<string> OptionalClasses => new[] { NonPlayingData.ClassName, Contract.ClassName, Club.ClassName, ClubFinance.ClassName, Currency.ClassName }.OfType<string>().ToList();
+    public IReadOnlyList<string> OptionalClasses => new[] { NonPlayingData.ClassName, Contract.ClassName, Club.ClassName, ClubFinance.ClassName, Currency.ClassName, GameUi?.ClassName }.OfType<string>().ToList();
 
     public static GameLayout Load(string path)
     {
@@ -71,6 +92,7 @@ public sealed class GameLayout
             NonPlayingData = Object(root["nonPlayingData"]!),
             StaffAttributes = Group(root["staffAttributes"]!),
             StaffTendencies = Group(root["staffTendencies"]!),
+            GameUi = root["gameUi"] is { } gameUi ? Object(gameUi) : null,
             Attributes = Group(root["attributes"]!),
             Positions = Group(root["positions"]!),
             Personality = Group(root["personality"]!),
@@ -95,7 +117,11 @@ public sealed class GameLayout
     private static ObjectLayout Object(JsonNode node) => new(
         (string?)node["class"],
         node["size"] is { } size ? Hex(size) : 0,
-        node["fields"]!.AsObject().ToDictionary(kv => kv.Key, kv => Hex(kv.Value)));
+        node["fields"]!.AsObject().ToDictionary(kv => kv.Key, kv => Hex(kv.Value)))
+    {
+        PersonBlock = node["personBlock"] is { } start ? Hex(start) : null,
+        PersonBlockShifts = node["personBlockShifts"] is { } shifts ? shifts.AsArray().Select(Hex).Order().ToList() : [0],
+    };
 
     private static FieldGroupLayout Group(JsonNode node) => new(
         (int)node["scale"]!,

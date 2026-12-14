@@ -16,6 +16,12 @@ public sealed class Staff
 
     public nint Address { get; }
 
+    /// <summary>How far this object's person block is pushed along: 0 for most staff, more for the human manager.</summary>
+    public int Shift { get; }
+
+    /// <summary>The bytes this object takes up, including the extra block in front of a shifted person block.</summary>
+    public int Size => _layout.Staff.Size + Shift;
+
     /// <summary>False once this address holds something else (another save was loaded).</summary>
     public bool IsCurrent => _guard.IsCurrent;
 
@@ -38,28 +44,33 @@ public sealed class Staff
     /// <summary>Current, home and world reputation (0-10000), the same trio and order as a player's.</summary>
     public IReadOnlyList<NumberField> Numbers { get; }
 
-    public Staff(IMemory memory, GameLayout layout, nint address)
+    /// <param name="shift">Where the person block sits (see <see cref="PersonBlock"/>); worked out from the names when null.</param>
+    public Staff(IMemory memory, GameLayout layout, nint address, int? shift = null)
     {
         _memory = memory;
         _layout = layout;
         Address = address;
+        Shift = shift ?? PersonBlock.Detect(memory, layout.Staff, address);
         // Staff have no class pointer at +0; the embedded NON_PLAYING_DATA's one identifies them with the ID and names.
-        _guard = ObjectGuard.Remember(memory, address + layout.Staff["nonPlayingData"], address + layout.Staff["personId"],
-            address + layout.Staff["firstName"], address + layout.Staff["lastName"], address + layout.Staff["dateOfBirth"]);
+        _guard = ObjectGuard.Remember(memory, address + Field("nonPlayingData"), address + Field("personId"),
+            address + Field("firstName"), address + Field("lastName"), address + Field("dateOfBirth"));
         memory = _guard;
-        nint block = address + layout.Staff["nonPlayingData"] + layout.NonPlayingData["attributes"];
+        nint block = address + Field("nonPlayingData") + layout.NonPlayingData["attributes"];
         Attributes = new FieldGroup(memory, block, layout.StaffAttributes);
         Tendencies = new FieldGroup(memory, block, layout.StaffTendencies);
-        Personality = new FieldGroup(memory, address + layout.Staff["personality"], layout.Personality);
+        Personality = new FieldGroup(memory, address + Field("personality"), layout.Personality);
         Numbers =
         [
-            new NumberField(memory, "Current Reputation", address + layout.Staff["currentReputation"], 0, 10000),
-            new NumberField(memory, "Home Reputation", address + layout.Staff["homeReputation"], 0, 10000),
-            new NumberField(memory, "World Reputation", address + layout.Staff["worldReputation"], 0, 10000),
+            new NumberField(memory, "Current Reputation", address + Field("currentReputation"), 0, 10000),
+            new NumberField(memory, "Home Reputation", address + Field("homeReputation"), 0, 10000),
+            new NumberField(memory, "World Reputation", address + Field("worldReputation"), 0, 10000),
         ];
     }
 
-    public int PersonId => _memory.Read<int>(Address + _layout.Staff["personId"]);
+    /// <summary>The offset of a staff field in this object.</summary>
+    public int Field(string name) => _layout.Staff.At(name, Shift);
+
+    public int PersonId => _memory.Read<int>(Address + Field("personId"));
 
     /// <summary>Which stored block an attribute lives in: personality (Adaptability), tendency bytes (Authority, Working With Youngsters) or the attribute block.</summary>
     public FieldGroup GroupFor(string name) =>
@@ -68,9 +79,9 @@ public sealed class Staff
         : Attributes;
 
     /// <summary>The staff member's contract, or null when they have none.</summary>
-    public ContractView? Contract => ContractView.TryOpen(_memory, _layout, _guard, Address + _layout.Staff["contract"]);
-    public string FirstName => FmText.ReadVia(_memory, Address + _layout.Staff["firstName"], hops: 2);
-    public string LastName => FmText.ReadVia(_memory, Address + _layout.Staff["lastName"], hops: 2);
+    public ContractView? Contract => ContractView.TryOpen(_memory, _layout, _guard, Address + Field("contract"));
+    public string FirstName => FmText.ReadVia(_memory, Address + Field("firstName"), hops: 2);
+    public string LastName => FmText.ReadVia(_memory, Address + Field("lastName"), hops: 2);
     public string FullName => $"{FirstName} {LastName}".Trim();
 
     public override string ToString() => $"{FullName} (#{PersonId})";
@@ -102,21 +113,23 @@ public static class StaffIndex
         string Cached(nint address) => address == 0 ? "" : strings.GetOrAdd(address, a => FmText.ReadVia(memory, a, 1));
 
         var result = new StaffSummary?[staff.Count];
-        Parallel.For(0, staff.Count, () => new byte[s.Size], (i, _, buf) =>
+        Parallel.For(0, staff.Count, () => new byte[s.Size + s.MaxShift], (i, _, buf) =>
         {
-            if (!memory.TryReadBytes(staff[i].Address, buf)) return buf;
+            // The human manager is bigger: his person block (names, contract...) sits Shift bytes further on.
+            if (!memory.TryReadBytes(staff[i].Address, buf.AsSpan(0, staff[i].Size))) return buf;
+            int F(string field) => staff[i].Field(field);
             nint Ptr(int offset) => (nint)BitConverter.ToInt64(buf, offset);
 
-            string name = $"{Cached(Ptr(s["firstName"]))} {Cached(Ptr(s["lastName"]))}".Trim();
-            nint nation = Ptr(s["nation"]);
+            string name = $"{Cached(Ptr(F("firstName")))} {Cached(Ptr(F("lastName")))}".Trim();
+            nint nation = Ptr(F("nation"));
             string nationName = nation == 0 ? "" : Cached(nation + layout.Nation["name"]);
 
-            ushort day = BitConverter.ToUInt16(buf, s["dateOfBirth"]);
-            ushort year = BitConverter.ToUInt16(buf, s["dateOfBirth"] + 2);
+            ushort day = BitConverter.ToUInt16(buf, F("dateOfBirth"));
+            ushort year = BitConverter.ToUInt16(buf, F("dateOfBirth") + 2);
             DateOnly? dob = year is > 1900 and < 2200 && day is >= 1 and <= 366 ? new DateOnly(year, 1, 1).AddDays(day - 1) : null;
 
             string club = "";
-            nint contract = Ptr(s["contract"]);
+            nint contract = Ptr(F("contract"));
             if (contract != 0 && (contractVtable == 0 || FmText.Pointer(memory, contract) == contractVtable))
             {
                 nint team = FmText.Pointer(memory, contract + layout.Contract["team"]);
@@ -124,10 +137,10 @@ public static class StaffIndex
                 if (clubAddress != 0) club = Cached(clubAddress + layout.Club["name"]);
             }
 
-            result[i] = new StaffSummary(staff[i], BitConverter.ToInt32(buf, s["personId"]), name, nationName, dob)
+            result[i] = new StaffSummary(staff[i], BitConverter.ToInt32(buf, F("personId")), name, nationName, dob)
             {
                 Club = club,
-                IsFemale = Gender.IsFemale(buf[s["genderFlags"]]),
+                IsFemale = Gender.IsFemale(buf[F("genderFlags")]),
             };
             return buf;
         }, _ => { });

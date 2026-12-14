@@ -28,7 +28,26 @@ public sealed class WriteJournal : IMemory
 
     public bool TryReadBytes(nint address, Span<byte> buffer) => _memory.TryReadBytes(address, buffer);
 
-    public bool TryWriteBytes(nint address, ReadOnlySpan<byte> data) => _memory.TryWriteBytes(address, data);
+    public bool TryWriteBytes(nint address, ReadOnlySpan<byte> data)
+    {
+        if (!IsSameSave) throw StaleObjectException.SaveLoaded();
+        return _memory.TryWriteBytes(address, data);
+    }
+
+    /// <summary>
+    /// Says whether the game still has the save the editor read; nothing is written once it does not. The session
+    /// sets it to its save counter (see <see cref="GameSession.IsSameSave"/>); by default it always says yes.
+    /// </summary>
+    public Func<bool> SameSave { get; set; } = () => true;
+
+    public bool IsSameSave
+    {
+        get
+        {
+            try { return SameSave(); }
+            catch (Exception) { return false; } // could not tell: write nothing
+        }
+    }
 
     /// <summary>Raised for every write made through the editor (including undo and redo), before it is applied.</summary>
     public event Action<nint, byte[]>? Written;

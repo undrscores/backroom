@@ -40,6 +40,26 @@ if (args[0] == "staff")
     }
     return 0;
 }
+if (args[0] == "checkshifts")
+{
+    // checkshifts: the save counter, and every player and staff member whose person block is shifted
+    // (player-coaches, the human manager), to check both against the game.
+    var layout = FmEditor.Game.GameLayout.Load(FmEditor.Game.GameLayout.FindLayoutFile()!);
+    using var session = FmEditor.Game.GameSession.Attach(layout, options.GetValueOrDefault("pid"), write: false);
+    var scan = session.ScanAll();
+    Console.WriteLine(session.WatchesSaves
+        ? $"Save counter found: {session.SavesLoaded} save(s) loaded since FM27 started. Load a save and run this again: it should go up by one."
+        : "Save counter NOT found (GAME_UI). Writes fall back to the per-object checks.");
+    var coaches = scan.Players.Where(p => p.Shift != 0).ToList();
+    Console.WriteLine($"{scan.Players.Count:N0} players, {coaches.Count} with a shifted person block (player-coaches):");
+    foreach (var p in coaches.Take(int.Parse(options.GetValueOrDefault("top", "40"))))
+        Console.WriteLine($"  0x{p.Address:X12} +0x{p.Shift:X} #{p.PersonId,-10} {p.FullName,-28} born {p.DateOfBirth:yyyy-MM-dd}  {p.ClubName}  CA {p.CurrentAbility.Get()}/{p.PotentialAbility.Get()}");
+    var managers = scan.Staff.Where(s => s.Shift != 0).ToList();
+    Console.WriteLine($"{scan.Staff.Count:N0} staff, {managers.Count} with a shifted person block (the human manager):");
+    foreach (var s in managers)
+        Console.WriteLine($"  0x{s.Address:X12} +0x{s.Shift:X} #{s.PersonId,-10} {s.FullName,-28} contract: {(s.Contract is null ? "none" : "yes")}");
+    return 0;
+}
 if (args[0] == "setpersonality")
     return SetPersonality(options);
 if (args[0] == "histo")
@@ -1657,6 +1677,7 @@ static int PrintUsage()
                                                 find a number on screen; run again after it changes
           staffprobe --name "X" [--only 0,1,26] [--levels 1,6,7,11,13,17,19] [--restore]
                                                 write distinct levels to unmapped staff bytes (backed up)
+          checkshifts [--top 40]                the save counter, player-coaches and the human manager (read-only)
 
           --pid <pid-or-name>   target a specific process
         """);

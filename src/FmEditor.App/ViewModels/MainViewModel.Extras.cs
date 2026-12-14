@@ -287,7 +287,7 @@ public sealed partial class MainViewModel
                     Detach();
                     Status = "FM27 was closed.";
                 }
-                else if (SaveChanged())
+                else if (!session.IsSameSave || SaveChanged())
                 {
                     if (AutoAttach) await AttachAsync(quiet: true);
                     else Status = "Another save was loaded. Click Attach to FM27 again.";
@@ -308,7 +308,11 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>True once most of a sample of players are no longer where they were found.</summary>
+    /// <summary>
+    /// True once most of a sample of players are no longer where they were found. The fallback for when the game's
+    /// save counter (<see cref="GameSession.IsSameSave"/>) was not found; with it, a reload is noticed even when the
+    /// players stay where they were.
+    /// </summary>
     private bool SaveChanged()
     {
         if (_allPlayers.Count == 0) return false;
