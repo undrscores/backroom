@@ -67,6 +67,13 @@ public sealed partial class FieldViewModel : ObservableObject
             if (_group.ToDisplay(Raw) == value) return;
             _group.Set(Name, value);
             Raw = _group.GetRaw(Name);
+            int stored = _group.ToDisplay(Raw);
+            if (stored != value)
+            {
+                _refreshing = true;
+                try { Value = stored; }
+                finally { _refreshing = false; }
+            }
         }
         catch (Exception ex)
         {

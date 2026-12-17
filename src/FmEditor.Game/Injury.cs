@@ -36,7 +36,7 @@ public sealed class InjuryView
         // u16 day-of-year (upper bits are flags) + u16 year.
         int day = memory.Read<ushort>(record + layout.InjuryRecord["date"]) & 0x1FF;
         int year = memory.Read<ushort>(record + layout.InjuryRecord["date"] + 2);
-        if (year is > 1900 and <= 2200 && day is >= 1 and <= 366) Since = new DateOnly(year, 1, 1).AddDays(day - 1);
+        if (year is > 1900 and <= 2200) Since = GameDate.FromDayOfYear(year, day);
     }
 
     /// <summary>Cuts the injury to a few days; FM then clears it as days pass. Never makes one longer.</summary>

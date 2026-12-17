@@ -22,6 +22,16 @@ public class MassEditTests
         Assert.Equal(expected, MassMath.Compute(op, current, value));
     }
 
+    [Theory]
+    [InlineData(MassOp.Add, long.MaxValue - 1, 2, long.MaxValue)]
+    [InlineData(MassOp.Add, long.MinValue + 1, -2, long.MinValue)]
+    [InlineData(MassOp.Subtract, long.MinValue + 1, 2, long.MinValue)]
+    [InlineData(MassOp.Subtract, long.MaxValue - 1, -2, long.MaxValue)]
+    [InlineData(MassOp.Multiply, int.MaxValue, 9_000_000_000_000_000, long.MaxValue)]
+    [InlineData(MassOp.Multiply, int.MinValue, 9_000_000_000_000_000, long.MinValue)]
+    public void Compute_saturates_when_the_result_exceeds_long_range(MassOp op, long current, long value, long expected) =>
+        Assert.Equal(expected, MassMath.Compute(op, current, value));
+
     // ---- The editor, on a trivial fake target -----------------------------------------------------
 
     private sealed class Box { public long Value; public long Max = 20; public string Name = "box"; }
@@ -69,6 +79,63 @@ public class MassEditTests
         Assert.Equal(1, result.Failed);
         Assert.Equal("boom", result.FirstError);
         Assert.Equal([11L, 2L, 13L], boxes.Select(b => b.Value));
+    }
+
+    [Fact]
+    public void A_failed_target_is_rolled_back_if_an_earlier_slot_was_changed()
+    {
+        var box = new Box { Value = 1, Max = 100 };
+        var editor = new MassEditor<Box>("boxes",
+            [new MassField<Box>("Value", b =>
+            [
+                new ValueSlot(() => b.Value, v => b.Value = v),
+                new ValueSlot(() => b.Max, _ => throw new InvalidOperationException("boom")),
+            ])],
+            () => [box],
+            b => { long value = b.Value, max = b.Max; return () => { b.Value = value; b.Max = max; }; },
+            b => b.Name);
+
+        var result = editor.Apply(0, MassOp.Add, 1);
+
+        Assert.Equal(1, result.Failed);
+        Assert.Equal("boom", result.FirstError);
+        Assert.Equal(1, box.Value);
+        Assert.Equal(100, box.Max);
+        Assert.False(editor.CanUndo);
+    }
+
+    [Fact]
+    public void A_failed_rollback_remains_available_to_undo()
+    {
+        var box = new Box { Value = 1, Max = 100 };
+        int rollbackAttempts = 0;
+        var editor = new MassEditor<Box>("boxes",
+            [new MassField<Box>("Value", b =>
+            [
+                new ValueSlot(() => b.Value, v => b.Value = v),
+                new ValueSlot(() => b.Max, _ => throw new InvalidOperationException("write failed")),
+            ])],
+            () => [box],
+            b =>
+            {
+                long value = b.Value;
+                return () =>
+                {
+                    if (++rollbackAttempts == 1) throw new InvalidOperationException("rollback failed");
+                    b.Value = value;
+                };
+            },
+            b => b.Name);
+
+        var result = editor.Apply(0, MassOp.Add, 1);
+
+        Assert.Equal(1, result.Failed);
+        Assert.Contains("Rollback also failed: rollback failed", result.FirstError);
+        Assert.Equal(2, box.Value);
+        Assert.True(editor.CanUndo);
+
+        Assert.Equal(1, editor.Undo().Changed);
+        Assert.Equal(1, box.Value);
     }
 
     [Fact]

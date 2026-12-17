@@ -33,7 +33,7 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Player templates | Right-click a player, **Save as template**, then apply it (everything, or just attributes, positions or personality) to one or many players, in any save. Kept between runs | ✅ |
 | Squad overview | Your club's wage bill, average age, contracts running out and cover for each position | ✅ |
 | Player list | ~56k players in under a second. Sort by name, age, club, best positions, CA, PA | ✅ |
-| Search & filters | Name / club / nation search, position (15+), max age, min CA, min PA, **Wonderkids** preset | ✅ |
+| Search & filters | Name / club / nation search (all words match in any order), position (15+), max age, min CA, min PA, **Wonderkids** preset | ✅ |
 | Export | Filtered player or staff list to CSV with every named attribute (players: incl. hidden and position ratings) | ✅ |
 | Player attributes | All 36 visible + 11 goalkeeping + 5 **hidden** attributes, left/right foot | ✅ |
 | Positions | All 15 position ratings (1–20) | ✅ |

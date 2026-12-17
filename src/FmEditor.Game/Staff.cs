@@ -113,7 +113,7 @@ public static class StaffIndex
 
             ushort day = BitConverter.ToUInt16(buf, s["dateOfBirth"]);
             ushort year = BitConverter.ToUInt16(buf, s["dateOfBirth"] + 2);
-            DateOnly? dob = year is > 1900 and < 2200 && day is >= 1 and <= 366 ? new DateOnly(year, 1, 1).AddDays(day - 1) : null;
+            DateOnly? dob = year is > 1900 and < 2200 ? GameDate.FromDayOfYear(year, day) : null;
 
             string club = "";
             nint contract = Ptr(s["contract"]);

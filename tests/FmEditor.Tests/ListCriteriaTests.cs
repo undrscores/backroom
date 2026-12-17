@@ -51,6 +51,15 @@ public class ListCriteriaTests
     }
 
     [Fact]
+    public void Search_terms_can_match_across_name_club_and_nation()
+    {
+        var criteria = new PersonCriteria(TextSearch.Fold("Spain Aitana"));
+
+        Assert.True(criteria.Matches(TextSearch.Fold("Aitana Bonmatí\nBarcelona\nSpain"), "Barcelona", true, 27));
+        Assert.False(criteria.Matches(TextSearch.Fold("Aitana Bonmatí\nBarcelona\nFrance"), "Barcelona", true, 27));
+    }
+
+    [Fact]
     public void Ability_and_expiry_limits()
     {
         var p = Player(ca: 120, pa: 160, expiry: new DateOnly(2028, 6, 30));
