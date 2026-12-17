@@ -81,8 +81,7 @@ public static class PlayerIndex
 
             ushort day = BitConverter.ToUInt16(buf, p["dateOfBirth"]);
             ushort year = BitConverter.ToUInt16(buf, p["dateOfBirth"] + 2);
-            DateOnly? dob = year is > 1900 and < 2200 && day is >= 1 and <= 366
-                ? new DateOnly(year, 1, 1).AddDays(day - 1) : null;
+            DateOnly? dob = year is > 1900 and < 2200 ? GameDate.FromDayOfYear(year, day) : null;
 
             // Contract: wage (u16, base currency) and expiry (day-of-year u16 + year u16).
             int wage = 0;
@@ -96,10 +95,10 @@ public static class PlayerIndex
                     wage = BitConverter.ToUInt16(cb[layout.Contract["wage"]..]);
                     int eDay = BitConverter.ToUInt16(cb[layout.Contract["expiryDay"]..]) & 0x1FF;
                     int eYear = BitConverter.ToUInt16(cb[layout.Contract["expiryYear"]..]);
-                    if (eYear is > 1900 and < 2200 && eDay is >= 1 and <= 366) expiry = new DateOnly(eYear, 1, 1).AddDays(eDay - 1);
+                    if (eYear is > 1900 and < 2200) expiry = GameDate.FromDayOfYear(eYear, eDay);
                     int sDay = BitConverter.ToUInt16(cb[layout.Contract["signedDate"]..]) & 0x1FF;
                     int sYear = BitConverter.ToUInt16(cb[(layout.Contract["signedDate"] + 2)..]);
-                    if (sYear is > 1900 and < 2200 && sDay is >= 1 and <= 366) signed = new DateOnly(sYear, 1, 1).AddDays(sDay - 1);
+                    if (sYear is > 1900 and < 2200) signed = GameDate.FromDayOfYear(sYear, sDay);
                 }
             }
 

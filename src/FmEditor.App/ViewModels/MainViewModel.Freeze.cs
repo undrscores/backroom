@@ -99,6 +99,20 @@ public sealed partial class MainViewModel
         SaveSettings();
     }
 
+    private void SaveFreezeState(SavedFreeze? removedWaiting = null, bool clearAll = false)
+    {
+        if (_session is { } session)
+        {
+            if (_freezesRestored) SaveFreezes(session);
+            return;
+        }
+
+        if (clearAll) Settings.Freezes.Clear();
+        else if (removedWaiting is not null)
+            Settings.Freezes.RemoveAll(f => f.Owner == removedWaiting.Owner && f.Key == removedWaiting.Key);
+        SaveSettings();
+    }
+
     /// <summary>Called on a short timer. Cheap: it only touches the values that are locked.</summary>
     public void EnforceFreezes()
     {
@@ -137,8 +151,10 @@ public sealed partial class MainViewModel
 
     public void Unfreeze(FrozenItem item)
     {
-        if (item.Waiting) _pendingFreezes.RemoveAll(p => p.Owner == item.Lock.Owner && p.Key == item.Lock.Key);
+        bool removedWaiting = false;
+        if (item.Waiting) removedWaiting = _pendingFreezes.RemoveAll(p => p.Owner == item.Lock.Owner && p.Key == item.Lock.Key) > 0;
         else _session?.Freezes.Unfreeze(item.Lock.Owner, item.Lock.Key);
+        if (removedWaiting) SaveFreezeState(item.Lock);
         EnforceFreezes();
         // Show the real lock state on the person who is open.
         Editor = Mode switch
@@ -154,6 +170,7 @@ public sealed partial class MainViewModel
     {
         _session?.Freezes.Clear();
         _pendingFreezes.Clear();
+        SaveFreezeState(clearAll: true);
         FrozenCount = 0;
         WaitingCount = 0;
         // Reopen the editor so every lock box shows its real state.

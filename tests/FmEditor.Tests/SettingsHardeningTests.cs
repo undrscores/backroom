@@ -58,6 +58,16 @@ public class SettingsHardeningTests : IDisposable
     public void Csv_cells_are_escaped(string? input, string expected) =>
         Assert.Equal(expected, CsvText.Escape(input));
 
+    [Theory]
+    [InlineData("=1+1", "'=1+1")]
+    [InlineData("  =1+1", "'  =1+1")]
+    [InlineData("+cmd", "'+cmd")]
+    [InlineData("-cmd", "'-cmd")]
+    [InlineData("@cmd", "'@cmd")]
+    [InlineData("=1,2", "\"'=1,2\"")]
+    public void Csv_formula_cells_are_kept_as_text(string input, string expected) =>
+        Assert.Equal(expected, CsvText.Escape(input));
+
     [Fact]
     public void Window_position_survives_a_save_and_nonsense_is_dropped()
     {

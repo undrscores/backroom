@@ -17,13 +17,35 @@ public static class MassMath
     public static long Compute(MassOp op, long current, long value) => op switch
     {
         MassOp.Set => value,
-        MassOp.Add => current + value,
-        MassOp.Subtract => current - value,
-        MassOp.Multiply => (long)Math.Round(current * (double)value / 100.0),
+        MassOp.Add => SaturatingAdd(current, value),
+        MassOp.Subtract => SaturatingSubtract(current, value),
+        MassOp.Multiply => SaturatingMultiply(current, value),
         MassOp.AtLeast => Math.Max(current, value),
         MassOp.AtMost => Math.Min(current, value),
         _ => current,
     };
+
+    private static long SaturatingAdd(long current, long value)
+    {
+        if (value > 0 && current > long.MaxValue - value) return long.MaxValue;
+        if (value < 0 && current < long.MinValue - value) return long.MinValue;
+        return current + value;
+    }
+
+    private static long SaturatingSubtract(long current, long value)
+    {
+        if (value < 0 && current > long.MaxValue + value) return long.MaxValue;
+        if (value > 0 && current < long.MinValue + value) return long.MinValue;
+        return current - value;
+    }
+
+    private static long SaturatingMultiply(long current, long value)
+    {
+        double result = current * (double)value / 100.0;
+        if (result >= long.MaxValue) return long.MaxValue;
+        if (result <= long.MinValue) return long.MinValue;
+        return (long)Math.Round(result);
+    }
 
     public static string Describe(MassOp op, long value) => op switch
     {
@@ -115,10 +137,11 @@ public sealed class MassEditor<T> : IMassEditor
 
         foreach (var target in targets)
         {
+            Action? restore = null;
             try
             {
                 _beforeEdit?.Invoke(target);
-                var restore = _snapshot(target);
+                restore = _snapshot(target);
                 bool any = false;
                 foreach (var slot in field.Slots(target))
                 {
@@ -134,7 +157,18 @@ public sealed class MassEditor<T> : IMassEditor
             catch (Exception ex)
             {
                 failed++;
-                firstError ??= ex.Message;
+                string error = ex.Message;
+                if (restore is not null)
+                {
+                    try { restore(); }
+                    catch (Exception rollbackError)
+                    {
+                        undo.Add(restore);
+                        changed++;
+                        error += $" Rollback also failed: {rollbackError.Message}";
+                    }
+                }
+                firstError ??= error;
             }
         }
 

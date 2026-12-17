@@ -209,8 +209,8 @@ public sealed class ContractView
     {
         int day = _memory.Read<ushort>(Address + dayOffset) & 0x1FF;
         int year = _memory.Read<ushort>(Address + yearOffset);
-        if (year is <= 1900 or > 2200 || day is < 1 or > 366) return null;
-        return new DateOnly(year, 1, 1).AddDays(day - 1);
+        if (year is <= 1900 or > 2200) return null;
+        return GameDate.FromDayOfYear(year, day);
     }
 }
 public readonly record struct ContractState(ushort Wage, ushort Day, ushort Year, byte[]? Addons);

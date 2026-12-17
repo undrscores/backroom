@@ -59,6 +59,17 @@ public class PlayerTests
         Assert.Equal(15, p.AgeOn(new DateOnly(2026, 8, 30)));
     }
 
+    [Fact]
+    public void Rejects_day_366_in_a_non_leap_birth_year()
+    {
+        var (mem, player) = Build();
+        var date = (nint)(PlayerAt + Layout.Player["dateOfBirth"]);
+        mem.Write(date, (ushort)366);
+        mem.Write(date + 2, (ushort)2025);
+
+        Assert.Null(player.DateOfBirth);
+    }
+
     [Theory]
     [InlineData("Acceleration", 75)]   // confirmed by live edit
     [InlineData("Finishing", 60)]      // confirmed by live edit

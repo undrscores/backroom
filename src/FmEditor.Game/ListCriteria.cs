@@ -10,9 +10,11 @@ public sealed record PersonCriteria(
     int? MinAge = null,
     int? MaxAge = null)
 {
+    private readonly string[] _foldedTerms = TextSearch.SplitTerms(FoldedText);
+
     /// <param name="searchKey">Name, club and nation folded with <see cref="TextSearch.Fold"/>.</param>
     public bool Matches(string searchKey, string club, bool isFemale, int? age) =>
-        searchKey.Contains(FoldedText, StringComparison.Ordinal)
+        TextSearch.ContainsAllTerms(searchKey, _foldedTerms)
         && (MyClub.Length == 0 || club == MyClub)
         && GenderFits(isFemale)
         && AgeFits(age);

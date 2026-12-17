@@ -115,8 +115,8 @@ public sealed class Player
     {
         ushort day = _memory.Read<ushort>(address);
         ushort year = _memory.Read<ushort>(address + 2);
-        if (year is <= 1900 or > 2200 || day is < 1 or > 366) return null;
-        return new DateOnly(year, 1, 1).AddDays(day - 1);
+        if (year is <= 1900 or > 2200) return null;
+        return GameDate.FromDayOfYear(year, day);
     }
 
     public override string ToString() => $"{FullName} (#{PersonId})";

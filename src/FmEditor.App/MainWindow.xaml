@@ -288,7 +288,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Style="{StaticResource Label}" Text="Value"/>
-                            <TextBox Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged, Delay=250}"/>
+                            <TextBox x:Name="MassEditValueInput" Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}"/>
                         </StackPanel>
                     </Grid>
                     <TextBlock Text="{Binding Preview}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,8" FontSize="12"/>

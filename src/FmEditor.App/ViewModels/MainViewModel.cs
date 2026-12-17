@@ -528,7 +528,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         else
         {
-            Clubs = Sorted(_allClubs.Where(r => r.SearchKey.Contains(text, StringComparison.Ordinal)).ToList(), "Clubs", ClubKeys);
+            var searchTerms = TextSearch.SplitTerms(text);
+            Clubs = Sorted(_allClubs.Where(r => TextSearch.ContainsAllTerms(r.SearchKey, searchTerms)).ToList(), "Clubs", ClubKeys);
         }
 
         // The mass-edit panels describe "the list as filtered", so keep their previews in step.
