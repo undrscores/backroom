@@ -535,6 +535,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // The mass-edit panels describe "the list as filtered", so keep their previews in step.
         // Only the visible one: the clubs preview opens every club in memory, and the others refresh when you switch tabs.
         MassEdit?.Refresh();
+        if (Mode == ViewMode.Players) RefreshSquadActions();
 
         OnPropertyChanged(nameof(ListCountText));
     }

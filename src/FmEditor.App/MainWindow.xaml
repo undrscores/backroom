@@ -596,6 +596,9 @@
                     <WrapPanel DockPanel.Dock="Top" Margin="10,6,10,8">
                         <Button Style="{StaticResource SmallButton}" Content="Wonderkids" Command="{Binding WonderkidsCommand}" ToolTip="Players aged 19 or under with potential ability 150+"
                                 Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
+                        <Button Style="{StaticResource SmallButton}" Content="Squad actions…" Command="{Binding ToggleSquadActionsCommand}"
+                                ToolTip="Apply a confirmed quick action to 2+ selected players, or to the filtered list"
+                                Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="{Binding AttributeButtonLabel}" Command="{Binding ToggleAttributeFiltersCommand}"
                                 ToolTip="Only show players with at least these attribute values" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="Clear filters" Command="{Binding ClearFiltersCommand}" ToolTip="Clear every filter, the search box and the shortlist and my-club toggles (Esc)."/>
@@ -611,6 +614,20 @@
 
                     <ContentControl DockPanel.Dock="Top" Content="{Binding MassEdit}"
                                     Visibility="{Binding ShowMassEdit, Converter={StaticResource Visible}}"/>
+
+                    <Border DockPanel.Dock="Top" Background="{DynamicResource PanelAlt}" CornerRadius="6" Padding="12,10" Margin="10,0,10,8"
+                            Visibility="{Binding ShowSquadActions, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <TextBlock Text="Squad actions" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{Binding SquadActionApplyLabel}"
+                                        Command="{Binding ApplySquadActionCommand}" Margin="8,0,0,0"/>
+                                <ComboBox ItemsSource="{Binding SquadActionOptions}" SelectedItem="{Binding SelectedSquadAction}"
+                                          DisplayMemberPath="Name" Height="28"/>
+                            </DockPanel>
+                            <TextBlock Text="{Binding SquadActionPreview}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="12"/>
+                        </StackPanel>
+                    </Border>
 
                     <TextBlock DockPanel.Dock="Bottom" Margin="10,4,10,8" Foreground="{DynamicResource Muted}" FontSize="11" Text="{Binding ListCountText}"/>
 
