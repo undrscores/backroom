@@ -129,6 +129,7 @@
             <DockPanel Margin="16">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button Content="History…" Click="ShowPlayerHistory" ToolTip="View local snapshots of this player"/>
                         <Button Content="Refresh" Command="{Binding RefreshCommand}" ToolTip="Re-read every value from the game"/>
                         <Button Content="Revert changes" Command="{Binding RevertCommand}"
                                 ToolTip="Put back the exact values this player had when you first opened them"/>
@@ -603,7 +604,7 @@
                                 ToolTip="Only show players with at least these attribute values" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
                         <Button Style="{StaticResource SmallButton}" Content="Clear filters" Command="{Binding ClearFiltersCommand}" ToolTip="Clear every filter, the search box and the shortlist and my-club toggles (Esc)."/>
                         <ComboBox Width="170" Height="26" Margin="6,0,6,6" IsEditable="True" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}"
-                                  Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filter preset" ToolTip="Type a name and click Save preset, or pick one to apply it"/>
+                                  Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search preset" ToolTip="Type a name and click Save preset, or pick one to apply its search filters and sort for its list"/>
                         <Button Style="{StaticResource SmallButton}" Content="Save preset" Command="{Binding SavePresetCommand}"/>
                         <Button Style="{StaticResource SmallButton}" Content="Delete" Command="{Binding DeletePresetCommand}"/>
                         <Button Style="{StaticResource SmallButton}" Content="Shortlist ▾" Click="ShowShortlistMenu" Margin="12,0,6,6"
@@ -751,6 +752,8 @@
 
                     <CheckBox Content="Attach automatically" IsChecked="{Binding AutoAttach}" Margin="0,0,0,8"
                               ToolTip="Connect by itself when FM27 has a save loaded, and again after you load another"/>
+                    <CheckBox Content="Record selected player's history" IsChecked="{Binding RecordPlayerHistory}" Margin="0,0,0,8"
+                              ToolTip="Save a local snapshot every 15 minutes while FM is attached and a player is selected"/>
                     <CheckBox Content="Experimental contract editing" IsChecked="{Binding Experimental}"
                               ToolTip="Show extra contract editing: bonuses, yearly wage rise, relegation wage drop and wage clauses"/>
                 </StackPanel>

@@ -19,7 +19,7 @@ public class QualityOfLifeTests
         string folder = Path.Combine(Path.GetTempPath(), "fmeditor-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var settings = new UserSettings { MyClub = "Hammarby", AutoAttach = false };
+            var settings = new UserSettings { MyClub = "Hammarby", AutoAttach = false, RecordPlayerHistory = true };
             settings.PlayerShortlist.Add(UserSettings.Key(7, "Sam Kerr"));
             settings.Sorting["Players"] = new SortChoice("CA", true);
             settings.Save(folder);
@@ -27,6 +27,7 @@ public class QualityOfLifeTests
             var loaded = UserSettings.Load(folder);
             Assert.Equal("Hammarby", loaded.MyClub);
             Assert.False(loaded.AutoAttach);
+            Assert.True(loaded.RecordPlayerHistory);
             Assert.Contains("7|Sam Kerr", loaded.PlayerShortlist);
             Assert.Equal(new SortChoice("CA", true), loaded.Sorting["Players"]);
         }

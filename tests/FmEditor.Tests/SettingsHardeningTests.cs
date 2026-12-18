@@ -25,6 +25,18 @@ public class SettingsHardeningTests : IDisposable
     }
 
     [Fact]
+    public void A_null_root_settings_file_is_kept_as_bad()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, "settings.json"), "null");
+
+        var loaded = UserSettings.Load(_folder);
+
+        Assert.Equal("", loaded.MyClub);
+        Assert.Equal("null", File.ReadAllText(Path.Combine(_folder, "settings.json.bad")));
+    }
+
+    [Fact]
     public void Nulls_and_a_zero_zoom_in_the_file_are_repaired()
     {
         Directory.CreateDirectory(_folder);
@@ -85,5 +97,17 @@ public class SettingsHardeningTests : IDisposable
     {
         var settings = System.Text.Json.JsonSerializer.Deserialize<UserSettings>("""{"Theme":null}""")!.Sanitized();
         Assert.Equal("Backroom Dark", settings.Theme);
+    }
+
+    [Fact]
+    public void Incomplete_saved_presets_are_repaired_when_loaded()
+    {
+        var settings = System.Text.Json.JsonSerializer.Deserialize<UserSettings>(
+            """{"Presets":{"Null":null,"Partial":{"Filters":{"SearchText":null},"AttributeFilters":null,"Sort":{"Column":null,"Descending":true}}}}""")!.Sanitized();
+
+        Assert.Empty(settings.Presets["Null"].Filters);
+        Assert.Equal("", settings.Presets["Partial"].Filters["SearchText"]);
+        Assert.Empty(settings.Presets["Partial"].AttributeFilters);
+        Assert.Null(settings.Presets["Partial"].Sort);
     }
 }

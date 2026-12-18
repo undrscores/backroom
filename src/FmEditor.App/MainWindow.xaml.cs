@@ -119,6 +119,12 @@ public partial class MainWindow : Window
         _changes.Reload();
     }
 
+    private void ShowPlayerHistory(object sender, RoutedEventArgs e)
+    {
+        if (_model.SelectedPlayer is not { } player) return;
+        new PlayerHistoryWindow(player.Name, () => _model.PlayerHistory(player)) { Owner = this }.Show();
+    }
+
     private FrozenWindow? _frozen;
 
     private void ShowFrozen(object sender, RoutedEventArgs e)
