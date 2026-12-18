@@ -40,7 +40,11 @@ public sealed partial class MainViewModel
             return;
         }
         bool existed = Settings.Presets.ContainsKey(name);
-        Settings.Presets[name] = new FilterPreset(CaptureFilters(), ActiveAttributeFilters().Select(f => f.ToString()).ToList());
+        Settings.Presets[name] = new FilterPreset(
+            CaptureFilters(),
+            ActiveAttributeFilters().Select(f => f.ToString()).ToList(),
+            Mode.ToString(),
+            Settings.Sorting.GetValueOrDefault(Mode.ToString()));
         if (!existed) PresetNames.Add(name);
         _selectedPreset = name;
         OnPropertyChanged(nameof(SelectedPreset));
@@ -71,9 +75,15 @@ public sealed partial class MainViewModel
     {
         if (value is null || !Settings.Presets.TryGetValue(value, out var preset)) return;
         PresetName = value;
+        ViewMode? presetMode = preset.Mode is { } modeName
+            && Enum.TryParse(modeName, ignoreCase: true, out ViewMode parsed)
+            && Enum.IsDefined(parsed)
+                ? parsed
+                : null;
         _holdFilter++;
         try
         {
+            if (presetMode is { } mode) Mode = mode;
             string Get(string key, string fallback = "") => preset.Filters.GetValueOrDefault(key, fallback);
             SearchText = Get("search");
             Position = Get("position", AnyPosition);
@@ -94,12 +104,21 @@ public sealed partial class MainViewModel
                 AttributeFilterRows.Add(new(NameFormat.Humanize(filter.Attribute), filter.Minimum.ToString(), AttributeFiltersChanged));
             ShowAttributeFilters = AttributeFilterRows.Count > 0;
             AttributeFiltersChanged();
+
+            if (presetMode is { } sortedMode)
+            {
+                string list = sortedMode.ToString();
+                Settings.Sorting.Remove(list);
+                if (preset.Sort is { } sort && HasSortColumn(sortedMode, sort.Column))
+                    Settings.Sorting[list] = sort;
+            }
         }
         finally
         {
             _holdFilter--;
         }
         ApplyFilter();
+        SaveSettings();
         Status = $"Applied preset \"{value}\".";
     }
 }

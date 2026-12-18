@@ -25,6 +25,14 @@ public sealed partial class MainViewModel
         ["Balance"] = r => r.Balance, ["Reputation"] = r => r.Reputation,
     };
 
+    private static bool HasSortColumn(ViewMode mode, string column) => mode switch
+    {
+        ViewMode.Players => PlayerKeys.ContainsKey(column),
+        ViewMode.Staff => StaffKeys.ContainsKey(column),
+        ViewMode.Clubs => ClubKeys.ContainsKey(column),
+        _ => false,
+    };
+
     private sealed class KeyComparer : IComparer<object?>
     {
         public static readonly KeyComparer Instance = new();

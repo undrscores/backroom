@@ -8,6 +8,7 @@ public sealed class UserSettings
     public string? Currency { get; set; }
     public bool AutoAttach { get; set; } = true;
     public string MyClub { get; set; } = "";
+    public bool RecordPlayerHistory { get; set; }
 
     /// <summary>Shows editing that is less important or less proven (contract bonuses and clauses).</summary>
     public bool Experimental { get; set; }
@@ -68,7 +69,8 @@ public sealed class UserSettings
         try
         {
             if (File.Exists(file))
-                return (JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(file)) ?? new UserSettings()).Sanitized();
+                return (JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(file))
+                    ?? throw new JsonException("The settings file must contain an object.")).Sanitized();
 
             // The first version only stored the currency, in its own file.
             string old = Path.Combine(folder, "currency.txt");
@@ -94,7 +96,19 @@ public sealed class UserSettings
         HiddenColumns ??= [];
         CollapsedPanels ??= [];
         AttributeFilters ??= [];
-        Presets ??= [];
+        Presets = (Presets ?? []).ToDictionary(
+            entry => entry.Key,
+            entry =>
+            {
+                var preset = entry.Value;
+                if (preset is null) return new FilterPreset([], []);
+                return preset with
+                {
+                    Filters = (preset.Filters ?? []).ToDictionary(filter => filter.Key, filter => filter.Value ?? ""),
+                    AttributeFilters = (preset.AttributeFilters ?? []).Where(filter => !string.IsNullOrWhiteSpace(filter)).ToList(),
+                    Sort = preset.Sort is { Column: { Length: > 0 } } ? preset.Sort : null
+                };
+            });
         Templates ??= [];
         Freezes = (Freezes ?? []).Where(f => f is { Owner.Length: > 0, Key.Length: > 0, Value.Length: > 0 and <= 16 }).ToList();
         Zoom = double.IsFinite(Zoom) && Zoom is >= 0.7 and <= 1.8 ? Zoom : 1;
@@ -116,4 +130,8 @@ public sealed class UserSettings
 }
 
 public sealed record SortChoice(string Column, bool Descending);
-public sealed record FilterPreset(Dictionary<string, string> Filters, List<string> AttributeFilters);
+public sealed record FilterPreset(
+    Dictionary<string, string> Filters,
+    List<string> AttributeFilters,
+    string? Mode = null,
+    SortChoice? Sort = null);
