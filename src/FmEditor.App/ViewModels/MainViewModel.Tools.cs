@@ -38,6 +38,7 @@ public sealed partial class MainViewModel
     {
         _selectedPlayers = rows;
         _massPlayers?.Refresh();
+        RefreshSquadActions();
     }
 
     public void SetSelection(IReadOnlyList<StaffRow> rows)
@@ -51,6 +52,80 @@ public sealed partial class MainViewModel
     private IReadOnlyList<StaffRow> TargetStaff => _selectedStaffRows.Count > 1 ? _selectedStaffRows : Staff;
     private string PlayerScope => _selectedPlayers.Count > 1 ? $"the {_selectedPlayers.Count:N0} selected players" : "every one of the players in the list";
     private string StaffScope => _selectedStaffRows.Count > 1 ? $"the {_selectedStaffRows.Count:N0} selected staff" : "every one of the staff in the list";
+
+    public IReadOnlyList<SquadActionOption> SquadActionOptions => SquadActions.Options;
+    [ObservableProperty] private SquadActionOption _selectedSquadAction = SquadActions.Options[0];
+    [ObservableProperty] private bool _showSquadActions;
+    [ObservableProperty] private string _squadActionPreview = "";
+    [ObservableProperty] private string _squadActionApplyLabel = "Apply action";
+    private SquadAction? _armedSquadAction;
+
+    partial void OnSelectedSquadActionChanged(SquadActionOption value) => RefreshSquadActions();
+
+    [RelayCommand]
+    private void ToggleSquadActions()
+    {
+        ShowSquadActions = !ShowSquadActions;
+        RefreshSquadActions();
+    }
+
+    private void RefreshSquadActions()
+    {
+        _armedSquadAction = null;
+        SquadActionApplyLabel = "Apply action";
+        var targets = TargetPlayers;
+        string scope = _selectedPlayers.Count > 1
+            ? $"{_selectedPlayers.Count:N0} selected players"
+            : $"{targets.Count:N0} players in the filtered list";
+        SquadActionPreview = $"{SelectedSquadAction.Description}  Targets: {scope}. Ctrl+Z undoes the action.";
+    }
+
+    [RelayCommand]
+    private async Task ApplySquadActionAsync()
+    {
+        if (IsBusy) return;
+        var targets = TargetPlayers.ToList();
+        if (targets.Count == 0)
+        {
+            Status = "There are no players in the list to change.";
+            return;
+        }
+
+        if (_armedSquadAction != SelectedSquadAction.Action)
+        {
+            _armedSquadAction = SelectedSquadAction.Action;
+            SquadActionApplyLabel = $"Click again to apply to {targets.Count:N0}";
+            return;
+        }
+
+        _armedSquadAction = null;
+        SquadActionApplyLabel = "Apply action";
+        IsBusy = true;
+        try
+        {
+            var session = _session ?? throw new InvalidOperationException("The game is not attached.");
+            var action = SelectedSquadAction.Action;
+            var players = targets.Select(row => row.Summary.Player).ToList();
+            var result = await Task.Run(() =>
+            {
+                using var step = session.Journal.BeginStep();
+                return SquadActions.Apply(players, action);
+            });
+            Status = $"Squad action applied to {result.Applied:N0} of {result.Targets:N0} players" +
+                     (result.Failed > 0 ? $" ({result.Failed:N0} failed: {result.FirstError})" : "") +
+                     (action == SquadAction.HealInjuries ? ". Press Continue in FM to clear injuries." : ". Ctrl+Z can undo it.");
+            await ReloadAsync(ViewMode.Players);
+        }
+        catch (Exception ex)
+        {
+            Status = $"Squad action failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+            RefreshSquadActions();
+        }
+    }
 
     // ---- Attribute filters -----------------------------------------------------------------------
 

@@ -247,4 +247,70 @@ public class MassEditTests
         Assert.Equal(0, result.Changed);
         Assert.Equal(0, result.Failed);
     }
+
+    [Fact]
+    public void Squad_attribute_action_uses_the_player_fields_and_is_undoable()
+    {
+        var (memory, originalPlayer) = PlayerTests.Build();
+        var journal = new WriteJournal(memory);
+        var layout = GameLayout.Load(GameLayout.FindLayoutFile("0.9.2562.0")!);
+        var player = new Player(journal, layout, originalPlayer.Address);
+
+        var result = SquadActions.Apply([player], SquadAction.AttributesUp);
+
+        Assert.Equal(new SquadActionResult(1, 1, 0, null), result);
+        Assert.Equal(13, player.Attributes.Get("Finishing"));
+        var undo = journal.Undo();
+        Assert.True(undo.Restored > 0);
+        Assert.Equal(0, undo.Failed);
+        Assert.Equal(12, player.Attributes.Get("Finishing"));
+    }
+
+    [Fact]
+    public void Squad_number_actions_use_the_verified_scales_and_are_undoable()
+    {
+        var (memory, originalPlayer) = PlayerTests.Build();
+        var layout = GameLayout.Load(GameLayout.FindLayoutFile("0.9.2562.0")!);
+        originalPlayer.Condition.Set(7200);
+        originalPlayer.MatchSharpness.Set(6500);
+        originalPlayer.Happiness.Set(10);
+        var journal = new WriteJournal(memory);
+        var player = new Player(journal, layout, originalPlayer.Address);
+
+        using (journal.BeginStep())
+        {
+            SquadActions.Apply([player], SquadAction.FullFitness);
+            SquadActions.Apply([player], SquadAction.FullMatchSharpness);
+            SquadActions.Apply([player], SquadAction.MaxHappiness);
+        }
+
+        Assert.Equal(10000, player.Condition.Get());
+        Assert.Equal(10000, player.MatchSharpness.Get());
+        Assert.Equal(20, player.Happiness.Get());
+        Assert.Equal((3, 0), journal.Undo());
+        Assert.Equal(7200, player.Condition.Get());
+        Assert.Equal(6500, player.MatchSharpness.Get());
+        Assert.Equal(10, player.Happiness.Get());
+    }
+
+    [Fact]
+    public void Explicit_journal_step_keeps_slow_squad_actions_as_one_undo()
+    {
+        var (memory, originalPlayer) = PlayerTests.Build();
+        var layout = GameLayout.Load(GameLayout.FindLayoutFile("0.9.2562.0")!);
+        var clock = 0L;
+        var journal = new WriteJournal(memory, () => clock);
+        var player = new Player(journal, layout, originalPlayer.Address);
+
+        using (journal.BeginStep())
+        {
+            player.Condition.Set(10000);
+            clock += 1000;
+            player.Happiness.Set(20);
+        }
+
+        Assert.Equal((2, 0), journal.Undo());
+        Assert.Equal(0, player.Condition.Get());
+        Assert.Equal(0, player.Happiness.Get());
+    }
 }
