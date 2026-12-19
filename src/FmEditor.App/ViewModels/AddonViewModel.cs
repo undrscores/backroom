@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using FmEditor.Game;
 
 namespace FmEditor.App.ViewModels;
@@ -25,6 +26,21 @@ public sealed partial class AddonViewModel : ObservableObject
         _changed = changed;
         _value = addon.Unit == AddonUnit.Percent ? addon.Param : contract.ToDisplay(addon.Amount);
         _loading = false;
+    }
+
+    [RelayCommand]
+    private void Remove()
+    {
+        try
+        {
+            _contract.RemoveAddon(_addon);
+            _status($"{Label} removed. Undo puts it back. The game shows it after the next day passes or you reopen the screen.");
+        }
+        catch (Exception ex)
+        {
+            _status($"Could not remove {Label}: {ex.Message}");
+        }
+        _changed();
     }
 
     partial void OnValueChanged(long value)

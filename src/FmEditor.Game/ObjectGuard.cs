@@ -34,6 +34,15 @@ public sealed class ObjectGuard : IMemory
         });
     }
 
+    /// <summary>
+    /// A guard with one more condition. Writes are journalled with the whole condition, so an undo is refused too once
+    /// <paramref name="alsoTrue"/> stops holding (for example when a list has moved to another address).
+    /// </summary>
+    public static ObjectGuard Narrow(IMemory memory, Func<bool> alsoTrue) =>
+        memory is ObjectGuard outer
+            ? new ObjectGuard(outer._memory, () => outer.IsCurrent && alsoTrue())
+            : new ObjectGuard(memory, alsoTrue);
+
     private static long? Peek(IMemory memory, nint address)
     {
         Span<byte> bytes = stackalloc byte[8];

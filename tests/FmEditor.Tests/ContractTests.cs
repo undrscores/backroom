@@ -87,7 +87,7 @@ public class ContractTests
 
 
     /// <summary>Astrid Partheen's real addon list: appearance fee 30, relegation drop 30%, yearly rise 5%, a wage clause.</summary>
-    private static ContractView WithAddons(out FakeMemory mem)
+    private static ContractView WithAddons(out FakeMemory mem, int capacity = 6)
     {
         var c = Build(out mem, out var layout);
         const long ListAt = 0x7000;
@@ -106,6 +106,7 @@ public class ContractTests
         Entry(5, 105030, 0xFFFF, 0x00); // minimum fee release clause (Clara Wibaut: shown as 120K)
         mem.WritePointer((nint)(ContractAt + layout.Contract["addons"]), (nint)ListAt);
         mem.WritePointer((nint)(ContractAt + layout.Contract["addons"] + 8), (nint)(ListAt + 6 * 8));
+        mem.WritePointer((nint)(ContractAt + layout.Contract["addons"] + 16), (nint)(ListAt + capacity * 8));
         return c;
     }
 
@@ -142,6 +143,100 @@ public class ContractTests
         c.SetAddon(c.Addons.Single(a => a.Type == AddonType.YearlyWageRise), 9);
         c.Restore(saved);
         Assert.Equal(5, c.Addons.Single(a => a.Type == AddonType.YearlyWageRise).Param);
+    }
+
+    /// <summary>Maja Nilsson's real flags (FM27 0.9.2701.0): 0x40000, with other bits belonging to the game.</summary>
+    [Fact]
+    public void Leaving_at_end_of_contract_changes_only_its_own_bits()
+    {
+        var c = Build(out var mem, out var layout);
+        nint flags = (nint)(ContractAt + layout.Contract["flags"]);
+        Assert.False(c.LeavingAtEnd);
+        mem.Write(flags, 0x40048013u);
+        Assert.True(c.LeavingAtEnd);
+        var saved = c.Snapshot();
+
+        c.LeavingAtEnd = false;
+        Assert.False(c.LeavingAtEnd);
+        Assert.Equal(0x40008003u, mem.Read<uint>(flags));
+        c.Restore(saved);
+        Assert.Equal(0x40048013u, mem.Read<uint>(flags));
+    }
+
+    [Fact]
+    public void A_new_clause_needs_a_free_slot_or_an_entry_to_replace()
+    {
+        var c = WithAddons(out _);
+        Assert.Equal(0, c.FreeAddonSlots);
+        Assert.Throws<InvalidOperationException>(() => c.AddAddon(AddonType.RelegationReleaseClause, 1000));
+        Assert.Throws<InvalidOperationException>(() => c.AddAddon(AddonType.AppearanceFee, 10, c.AllAddons[0]));   // already there
+
+        c.AddAddon(AddonType.RelegationReleaseClause, 1_164_000, c.AllAddons[4]);   // takes the unknown entry's place
+        Assert.Equal(6, c.AllAddons.Count);
+        Assert.Equal(new ContractAddon(4, AddonType.RelegationReleaseClause, 1_000_000, 0xFFFF), c.AllAddons[4]);
+    }
+
+    [Fact]
+    public void A_new_clause_uses_a_free_slot_and_restore_takes_it_off()
+    {
+        var c = WithAddons(out _, capacity: 7);
+        var saved = c.Snapshot();
+        c.AddAddon(AddonType.RelegationReleaseClause, 1164);
+        Assert.Equal(new ContractAddon(6, AddonType.RelegationReleaseClause, 1000, 0xFFFF), c.AllAddons[6]);
+        Assert.Equal(0, c.FreeAddonSlots);
+        c.Restore(saved);
+        Assert.Equal(6, c.AllAddons.Count);
+        Assert.Equal(1, c.FreeAddonSlots);
+    }
+
+    [Fact]
+    public void Removing_a_clause_closes_the_gap_frees_a_slot_and_can_be_restored()
+    {
+        var c = WithAddons(out _);
+        var before = c.AllAddons.ToList();
+        var saved = c.Snapshot();
+        c.RemoveAddon(before[1]);
+        Assert.Equal(before.Where((_, i) => i != 1).Select(a => a.Type), c.AllAddons.Select(a => a.Type));
+        Assert.Equal(1, c.FreeAddonSlots);
+        Assert.Throws<InvalidOperationException>(() => c.RemoveAddon(before[1]));   // no longer what the caller saw
+
+        c.Restore(saved);
+        Assert.Equal(before, c.AllAddons);
+    }
+
+    [Fact]
+    public void Removing_the_only_clause_and_restoring_works_and_an_empty_list_takes_a_new_one()
+    {
+        var c = WithAddons(out _);
+        while (c.AllAddons.Count > 0) c.RemoveAddon(c.AllAddons[^1]);
+        Assert.Equal(6, c.FreeAddonSlots);
+        var empty = c.Snapshot();
+        c.AddAddon(AddonType.MinimumFeeReleaseClause, 1164);
+        Assert.Equal(1000, Assert.Single(c.AllAddons).Amount);
+        c.Restore(empty);
+        Assert.Empty(c.AllAddons);
+    }
+
+    [Fact]
+    public void Undo_puts_a_removed_clause_back_but_not_once_the_game_has_moved_the_list()
+    {
+        WithAddons(out var mem);
+        var layout = GameLayout.Load(GameLayout.FindLayoutFile("0.9.2562.0")!);
+        var journal = new WriteJournal(mem);
+        var c = new ContractView(new ObjectGuard(journal, () => true), layout, (nint)ContractAt);
+        var before = c.AllAddons.ToList();
+        c.RemoveAddon(before[0]);
+        Assert.Equal(0, journal.Undo().Failed);
+        Assert.Equal(before, c.AllAddons);
+
+        c.RemoveAddon(before[0]);
+        mem.Map(0x9000, 0x40);
+        nint list = (nint)(ContractAt + layout.Contract["addons"]);
+        mem.WritePointer(list, 0x9000);
+        mem.WritePointer(list + 8, 0x9008);
+        mem.WritePointer(list + 16, 0x9008);
+        Assert.Equal(0, journal.Undo().Restored);
+        Assert.Equal((nint)0x9008, mem.ReadPointer(list + 8));
     }
 
     [Fact]

@@ -231,10 +231,13 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="110"/>
                     <ColumnDefinition Width="32"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"/>
                 <TextBlock Grid.Column="2" Text="{Binding Suffix}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                <Button Grid.Column="3" Style="{StaticResource SmallButton}" Content="Remove" Command="{Binding RemoveCommand}" Margin="0"
+                        ToolTip="Take this off the contract. Undo puts it back."/>
             </Grid>
         </DataTemplate>
 
@@ -257,7 +260,29 @@
                             <Button Style="{StaticResource SmallButton}" Content="Wage ×2" Command="{Binding DoubleWageCommand}" ToolTip="Double the weekly wage." Margin="0"/>
                         </StackPanel>
                     </WrapPanel>
+                    <CheckBox Content="Leaving at end of contract" IsChecked="{Binding LeavingAtEnd}" Margin="4,2,0,6"
+                              Visibility="{Binding CanEditLeaving, Converter={StaticResource Visible}}"
+                              ToolTip="Untick to cancel the decision to leave when the contract runs out. The contract still needs renewing, in the game or by moving the expiry date."/>
                     <ItemsControl ItemsSource="{Binding ReleaseClauses}" ItemTemplate="{StaticResource AddonRow}" Margin="0,4,0,0"/>
+                    <TextBlock Text="Add a release clause or bonus" FontWeight="SemiBold" Margin="4,6,0,4"/>
+                    <WrapPanel Visibility="{Binding CanAddClause, Converter={StaticResource Visible}}">
+                        <StackPanel Margin="4,0,8,6">
+                            <TextBlock Style="{StaticResource Label}" Text="Clause"/>
+                            <ComboBox Width="220" Height="28" AutomationProperties.Name="Clause to add" ItemsSource="{Binding ClauseChoices}" SelectedItem="{Binding SelectedClause}"/>
+                        </StackPanel>
+                        <StackPanel Margin="4,0,8,6">
+                            <TextBlock Style="{StaticResource Label}" Text="{Binding Symbol, StringFormat=Value ({0} or %)}"/>
+                            <TextBox Width="110" AutomationProperties.Name="New clause value" Text="{Binding NewClauseValue, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Margin="4,0,8,6">
+                            <TextBlock Style="{StaticResource Label}" Text="Takes the place of"/>
+                            <ComboBox Width="220" Height="28" AutomationProperties.Name="Slot for the new clause" ItemsSource="{Binding SlotChoices}" SelectedItem="{Binding SelectedSlot}"
+                                      ToolTip="The game fixes how many clauses a contract can hold. Without a free slot, choose one to give up."/>
+                        </StackPanel>
+                        <Button Style="{StaticResource SmallButton}" Content="Add" Command="{Binding AddClauseCommand}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="4,0,0,4" Visibility="{Binding CannotAddClause, Converter={StaticResource Visible}}"
+                               Text="This contract has no clause slots, so nothing can be added here. Agree any bonus in the game first, then swap it."/>
                     <StackPanel Visibility="{Binding DataContext.Experimental, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
                         <TextBlock Text="Bonuses and clauses (experimental)" FontWeight="SemiBold" Margin="4,8,0,4"
                                    Visibility="{Binding HasAddons, Converter={StaticResource Visible}}"/>

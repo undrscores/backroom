@@ -5,6 +5,12 @@ using FmEditor.Game;
 
 namespace FmEditor.App.ViewModels;
 
+/// <summary>A kind of clause that can be added.</summary>
+public sealed record ClauseChoice(AddonType Type, string Label) { public override string ToString() => Label; }
+
+/// <summary>Where a new clause goes: a free slot (<see cref="Replace"/> is null) or the place of an existing entry.</summary>
+public sealed record SlotChoice(ContractAddon? Replace, string Label) { public override string ToString() => Label; }
+
 /// <summary>The contract panel in both editors: weekly wage (in the club's currency) and expiry date.</summary>
 public sealed partial class ContractViewModel : ObservableObject
 {
@@ -22,6 +28,19 @@ public sealed partial class ContractViewModel : ObservableObject
 
     [ObservableProperty] private int _wage;
     [ObservableProperty] private string _expiry = "";
+
+    /// <summary>FM's "leaving at end of contract" status.</summary>
+    [ObservableProperty] private bool _leavingAtEnd;
+    public bool CanEditLeaving => _contract.CanEditLeaving;
+
+    // Adding a clause: what, how much, and which slot it takes.
+    [ObservableProperty] private IReadOnlyList<ClauseChoice> _clauseChoices = [];
+    [ObservableProperty] private ClauseChoice? _selectedClause;
+    [ObservableProperty] private IReadOnlyList<SlotChoice> _slotChoices = [];
+    [ObservableProperty] private SlotChoice? _selectedSlot;
+    [ObservableProperty] private long _newClauseValue;
+    public bool CanAddClause => ClauseChoices.Count > 0 && SlotChoices.Count > 0;
+    public bool CannotAddClause => !CanAddClause;
 
     /// <summary>Bonuses and clauses (appearance fee, wage rise, relegation drop...); empty when the contract has none.</summary>
     public System.Collections.ObjectModel.ObservableCollection<AddonViewModel> Addons { get; } = [];
@@ -50,10 +69,12 @@ public sealed partial class ContractViewModel : ObservableObject
             Expiry = _contract.Expiry?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "";
             Addons.Clear();
             ReleaseClauses.Clear();
+            LeavingAtEnd = _contract.LeavingAtEnd;
+            RefreshChoices();
             foreach (var addon in _contract.Addons)
             {
                 var row = new AddonViewModel(_contract, addon, _status, Refresh);
-                if (addon.Type is AddonType.MinimumFeeReleaseClause or AddonType.RelegationReleaseClause) ReleaseClauses.Add(row);
+                if (addon.IsReleaseClause) ReleaseClauses.Add(row);
                 else Addons.Add(row);
             }
             OnPropertyChanged(nameof(HasAddons));
@@ -67,6 +88,73 @@ public sealed partial class ContractViewModel : ObservableObject
         {
             _refreshing = false;
         }
+    }
+
+    private void RefreshChoices()
+    {
+        var all = _contract.AllAddons;
+        var clause = SelectedClause?.Type;
+        ClauseChoices = ContractAddon.Addable.Where(t => all.All(a => a.Type != t))
+            .Select(t => new ClauseChoice(t, new ContractAddon(0, t, 0, 0).Label)).ToList();
+        SelectedClause = ClauseChoices.FirstOrDefault(c => c.Type == clause) ?? ClauseChoices.FirstOrDefault();
+
+        var slots = new List<SlotChoice>();
+        if (_contract.FreeAddonSlots > 0) slots.Add(new(null, "a free slot"));
+        slots.AddRange(all.Select(a => new SlotChoice(a, a.Unit switch
+        {
+            AddonUnit.Money => $"{a.Label}: {Symbol}{_contract.ToDisplay(a.Amount):N0}",
+            AddonUnit.Percent => $"{a.Label}: {a.Param}",
+            _ => a.Label,
+        })));
+        SlotChoices = slots;
+        // Never preselect an entry that would be lost: the user picks what to give up.
+        SelectedSlot = slots.FirstOrDefault(s => s.Replace is null);
+        OnPropertyChanged(nameof(CanAddClause));
+        OnPropertyChanged(nameof(CannotAddClause));
+    }
+
+    [RelayCommand]
+    private void AddClause()
+    {
+        if (SelectedClause is not { } clause) return;
+        if (SelectedSlot is not { } slot)
+        {
+            _status("This contract has no free slot. Choose which clause the new one takes the place of.");
+            return;
+        }
+        if (NewClauseValue <= 0)
+        {
+            _status($"Type a value for the {clause.Label.ToLowerInvariant()} first.");
+            return;
+        }
+        try
+        {
+            _contract.AddAddon(clause.Type, NewClauseValue, slot.Replace);
+            _status($"{clause.Label} added{(slot.Replace is { } r ? $" in place of: {r.Label}" : "")}. The game shows it after the next day passes or you reopen the screen.");
+            NewClauseValue = 0;
+        }
+        catch (Exception ex)
+        {
+            _status($"Could not add the clause: {ex.Message}");
+        }
+        Refresh();
+    }
+
+    partial void OnLeavingAtEndChanged(bool value)
+    {
+        if (_refreshing) return;
+        try
+        {
+            _contract.LeavingAtEnd = value;
+            _status(value
+                ? "Set to leave at the end of the contract."
+                : "No longer set to leave at the end of the contract. Renew it in the game or move the expiry date, or it still runs out.");
+        }
+        catch (Exception ex)
+        {
+            _status($"Could not change the leaving status: {ex.Message}");
+        }
+        Refresh();
     }
 
     partial void OnWageChanged(int value)

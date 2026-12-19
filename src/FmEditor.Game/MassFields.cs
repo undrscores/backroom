@@ -73,6 +73,8 @@ public static class MassFields
         // Contract.
         fields.Add(new("Contract · weekly wage", p => WageSlots(p.Contract)));
         fields.Add(new("Contract · expiry year", p => ExpirySlots(p.Contract)));
+        fields.Add(new("Contract · leaving at end of contract (1 yes, 0 no)", p => LeavingSlots(p.Contract)));
+        fields.Add(new("Contract · minimum fee release clause (if they have one)", p => ClauseSlots(p.Contract, AddonType.MinimumFeeReleaseClause)));
 
         // Individual attributes.
         foreach (var (title, names) in tabs)
@@ -211,6 +213,16 @@ public static class MassFields
 
     private static IEnumerable<ValueSlot> WageSlots(ContractView? c) =>
         c is null ? [] : [new ValueSlot(() => c.Wage, v => c.Wage = (int)Math.Clamp(v, 0, int.MaxValue))];
+
+    private static IEnumerable<ValueSlot> LeavingSlots(ContractView? c) =>
+        c is not { CanEditLeaving: true } ? [] : [new ValueSlot(() => c.LeavingAtEnd ? 1 : 0, v => c.LeavingAtEnd = v >= 1)];
+
+    private static IEnumerable<ValueSlot> ClauseSlots(ContractView? c, AddonType type)
+    {
+        ContractAddon? Find() => c?.Addons.FirstOrDefault(a => a.Type == type);
+        if (c is null || Find() is null) return [];
+        return [new ValueSlot(() => Find() is { } a ? c.ToDisplay(a.Amount) : 0, v => { if (Find() is { } a) c.SetAddon(a, v); })];
+    }
 
     /// <summary>Changes the expiry year but keeps the month and day (clamped for leap years).</summary>
     private static IEnumerable<ValueSlot> ExpirySlots(ContractView? c)

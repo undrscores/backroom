@@ -66,6 +66,14 @@ public static class FieldValues
         if (c is null) return;
         values.Add(new("Contract", "Weekly wage", $"{c.CurrencySymbol}{c.Wage:N0}", c.Wage));
         values.Add(new("Contract", "Expires", c.Expiry?.ToString("dd/MM/yyyy") ?? "never", c.Expiry?.DayNumber));
+        if (c.CanEditLeaving) values.Add(new("Contract", "Leaving at end of contract", c.LeavingAtEnd ? "yes" : "no", null));
+        var clauses = c.AllAddons.Select(a => a.Unit switch
+        {
+            AddonUnit.Money => $"{a.Label} {c.CurrencySymbol}{c.ToDisplay(a.Amount):N0}",
+            AddonUnit.Percent => $"{a.Label} {a.Param}",
+            _ => a.Label,
+        }).ToList();
+        values.Add(new("Contract", "Bonuses and clauses", clauses.Count > 0 ? string.Join("; ", clauses) : "none", null));
     }
 
     private static FieldValue Number(string group, string name, int value) => new(group, name, value.ToString(), value);

@@ -15,7 +15,8 @@ public enum AddonType : ushort
     UnusedSubstituteFee = 0x26,
 }
 
-public enum AddonUnit { Money, Percent }
+/// <summary>What an addon's value is; Unknown for kinds the editor cannot name.</summary>
+public enum AddonUnit { Money, Percent, Unknown }
 
 /// <summary>
 /// One entry of a contract's addon list: <see cref="Amount"/> is money in the base currency (GBP) and
@@ -23,7 +24,17 @@ public enum AddonUnit { Money, Percent }
 /// </summary>
 public sealed record ContractAddon(int Index, AddonType Type, int Amount, int Param)
 {
-    public AddonUnit Unit => Type is AddonType.YearlyWageRise or AddonType.RelegationWageDrop ? AddonUnit.Percent : AddonUnit.Money;
+    public AddonUnit Unit => !IsKnown((ushort)Type) ? AddonUnit.Unknown
+        : Type is AddonType.YearlyWageRise or AddonType.RelegationWageDrop ? AddonUnit.Percent : AddonUnit.Money;
+
+    public bool IsReleaseClause => Type is AddonType.MinimumFeeReleaseClause or AddonType.RelegationReleaseClause;
+
+    /// <summary>Kinds that need only one value, so the editor can create them. The others also need a number of games or goals.</summary>
+    public static IReadOnlyList<AddonType> Addable { get; } =
+    [
+        AddonType.MinimumFeeReleaseClause, AddonType.RelegationReleaseClause, AddonType.YearlyWageRise, AddonType.RelegationWageDrop,
+        AddonType.AppearanceFee, AddonType.GoalBonus, AddonType.CleanSheetBonus, AddonType.UnusedSubstituteFee,
+    ];
 
     public string Label => Type switch
     {
@@ -37,11 +48,11 @@ public sealed record ContractAddon(int Index, AddonType Type, int Amount, int Pa
         AddonType.UnusedSubstituteFee => "Unused substitute fee",
         AddonType.SeasonalLandmarkGoalBonus => $"Landmark goal bonus (after {Param} league goals)",
         AddonType.WageAfterLeagueGames => $"Wage after {Param} league games (per week)",
-        _ => Type.ToString(),
+        _ => $"Other clause (type 0x{(ushort)Type:X2})",
     };
 
     /// <summary>The most the stored (base currency) amount may be set to: release clauses run to many millions.</summary>
-    public int MaxBase => Type is AddonType.MinimumFeeReleaseClause or AddonType.RelegationReleaseClause ? 1_000_000_000 : 1_000_000;
+    public int MaxBase => IsReleaseClause ? 1_000_000_000 : 1_000_000;
 
     public static bool IsKnown(ushort type) => Enum.IsDefined(typeof(AddonType), type);
 }

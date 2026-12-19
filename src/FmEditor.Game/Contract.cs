@@ -91,12 +91,48 @@ public sealed class ContractView
         _memory.Write(Address + _layout.Contract["expiryYear"], (ushort)date.Year);
     }
 
-    /// <summary>The three raw values that Revert needs.</summary>
+    // ---- Leaving at the end of the contract ------------------------------------------------------
+
+    /// <summary>Flag bits at contract "flags" (+0x28): the person leaves when the contract runs out.</summary>
+    private const uint LeavingBit = 0x40000;
+
+    /// <summary>Set together with <see cref="LeavingBit"/> for most clubs run by the game, and never without it.</summary>
+    private const uint LeavingCompanionBit = 0x10;
+
+    /// <summary>False when the layout does not know where the contract flags are.</summary>
+    public bool CanEditLeaving => _layout.Contract.Fields.ContainsKey("flags");
+
+    /// <summary>FM's "leaving at end of contract" status.</summary>
+    public bool LeavingAtEnd
+    {
+        get => CanEditLeaving && (Flags & LeavingBit) != 0;
+        set
+        {
+            if (!CanEditLeaving) throw new InvalidOperationException("The contract flags are not mapped for this game version.");
+            WriteFlags(value ? Flags | LeavingBit : Flags & ~(LeavingBit | LeavingCompanionBit));
+        }
+    }
+
+    private uint Flags => _memory.Read<uint>(Address + _layout.Contract["flags"]);
+
+    /// <summary>Writes only the bytes that differ: the rest of the flags belong to the game.</summary>
+    private void WriteFlags(uint wanted)
+    {
+        uint now = Flags;
+        for (int i = 0; i < 4; i++)
+        {
+            byte b = (byte)(wanted >> (i * 8));
+            if (b != (byte)(now >> (i * 8))) _memory.Write(Address + _layout.Contract["flags"] + i, b);
+        }
+    }
+
+    /// <summary>The raw values that Revert needs.</summary>
     public ContractState Snapshot() => new(
         _memory.Read<ushort>(Address + _layout.Contract["wage"]),
         _memory.Read<ushort>(Address + _layout.Contract["expiryDay"]),
         _memory.Read<ushort>(Address + _layout.Contract["expiryYear"]),
-        ReadAddonBytes());
+        ReadAddonBytes(),
+        CanEditLeaving ? Flags & (LeavingBit | LeavingCompanionBit) : 0);
 
     public void Restore(ContractState saved)
     {
@@ -104,6 +140,7 @@ public sealed class ContractView
         _memory.Write(Address + _layout.Contract["expiryDay"], saved.Day);
         _memory.Write(Address + _layout.Contract["expiryYear"], saved.Year);
         RestoreAddonBytes(saved.Addons);
+        if (CanEditLeaving) WriteFlags((Flags & ~(LeavingBit | LeavingCompanionBit)) | saved.LeavingFlags);
     }
 
     // ---- Bonuses and clauses ---------------------------------------------------------------------
@@ -123,7 +160,10 @@ public sealed class ContractView
     }
 
     /// <summary>The bonuses and clauses the editor understands; entries of unknown types are left out.</summary>
-    public IReadOnlyList<ContractAddon> Addons
+    public IReadOnlyList<ContractAddon> Addons => AllAddons.Where(a => ContractAddon.IsKnown((ushort)a.Type)).ToList();
+
+    /// <summary>Every bonus and clause, including kinds the editor cannot name.</summary>
+    public IReadOnlyList<ContractAddon> AllAddons
     {
         get
         {
@@ -134,7 +174,6 @@ public sealed class ContractView
             for (int i = 0; i < list.Count; i++)
             {
                 ushort type = BitConverter.ToUInt16(bytes, i * AddonSize + 6);
-                if (!ContractAddon.IsKnown(type)) continue;
                 result.Add(new ContractAddon(i, (AddonType)type, BitConverter.ToInt32(bytes, i * AddonSize), BitConverter.ToUInt16(bytes, i * AddonSize + 4)));
             }
             return result;
@@ -176,15 +215,98 @@ public sealed class ContractView
         nint entry = list.Start + addon.Index * AddonSize;
         if (_memory.Read<ushort>(entry + 6) != (ushort)addon.Type) throw new InvalidOperationException("The contract's bonuses changed; reopen the person.");
 
+        var memory = ListMemory();
         if (addon.Unit == AddonUnit.Percent)
-            _memory.Write(entry + 4, (ushort)Math.Clamp(value, 0, 100));
+            memory.Write(entry + 4, (ushort)Math.Clamp(value, 0, 100));
+        else if (addon.Unit == AddonUnit.Money)
+            memory.Write(entry, ToBase(value, addon.MaxBase));
         else
-            _memory.Write(entry, ToBase(value, addon.MaxBase));
+            throw new InvalidOperationException("The editor does not know what this clause's value means.");
+    }
+
+    /// <summary>
+    /// Entries that fit in the list without more memory. The game owns that memory, so the list is never made larger:
+    /// with no room left, a new clause has to take the place of an existing one.
+    /// </summary>
+    public int FreeAddonSlots
+    {
+        get
+        {
+            if (AddonPointers() is not { } p || p.Start == 0) return 0;
+            long used = p.End - p.Start, room = p.Capacity - p.Start;
+            if (used < 0 || room < used || used % AddonSize != 0 || room % AddonSize != 0 || room / AddonSize > 64) return 0;
+            return (int)Math.Min((room - used) / AddonSize, MaxAddons - used / AddonSize);
+        }
+    }
+
+    /// <summary>
+    /// Adds a bonus or clause, in a free slot or in place of <paramref name="replace"/>.
+    /// <paramref name="value"/> is in the display currency for money, a percentage otherwise.
+    /// </summary>
+    public void AddAddon(AddonType type, long value, ContractAddon? replace = null)
+    {
+        if (!ContractAddon.Addable.Contains(type)) throw new InvalidOperationException("This kind of clause cannot be added.");
+        var all = AllAddons;
+        if (all.Any(a => a.Type == type && a.Index != replace?.Index)) throw new InvalidOperationException("The contract already has this clause; change its value instead.");
+
+        var fresh = new ContractAddon(0, type, -1, 0xFFFF);
+        var entry = new byte[AddonSize];
+        BitConverter.GetBytes(fresh.Unit == AddonUnit.Money ? ToBase(value, fresh.MaxBase) : -1).CopyTo(entry, 0);
+        BitConverter.GetBytes(fresh.Unit == AddonUnit.Percent ? (ushort)Math.Clamp(value, 0, 100) : (ushort)0xFFFF).CopyTo(entry, 4);
+        BitConverter.GetBytes((ushort)type).CopyTo(entry, 6);
+
+        if (replace is not null)
+        {
+            WriteList(CheckedEntry(replace, all), entry);
+            return;
+        }
+        if (FreeAddonSlots < 1 || AddonPointers() is not { } p) throw new InvalidOperationException("The contract has no free slot; choose a clause to replace.");
+        WriteList(p.End, entry);                                                        // the entry first,
+        WriteList(Address + _layout.Contract["addons"] + 8, BitConverter.GetBytes((long)(p.End + AddonSize))); // then make it count
+    }
+
+    /// <summary>Takes a bonus or clause off the contract; its slot can be used again.</summary>
+    public void RemoveAddon(ContractAddon addon)
+    {
+        var all = AllAddons;
+        nint at = CheckedEntry(addon, all);
+        if (AddonPointers() is not { } p) return;
+        int tail = (int)(p.End - at) - AddonSize;
+        if (tail > 0) WriteList(at, _memory.ReadBytes(at + AddonSize, tail));           // close the gap
+        WriteList(Address + _layout.Contract["addons"] + 8, BitConverter.GetBytes((long)(p.End - AddonSize)));
+    }
+
+    /// <summary>Address of an entry, after checking that it is still the one the caller saw.</summary>
+    private nint CheckedEntry(ContractAddon addon, IReadOnlyList<ContractAddon> all)
+    {
+        if (AddonList() is not { } list || addon.Index >= all.Count || all[addon.Index] != addon)
+            throw new InvalidOperationException("The contract's bonuses changed; reopen the person.");
+        return list.Start + addon.Index * AddonSize;
+    }
+
+    /// <summary>The raw begin, end and end-of-capacity pointers of the addon list.</summary>
+    private (nint Start, nint End, nint Capacity)? AddonPointers()
+    {
+        if (!_layout.Contract.Fields.TryGetValue("addons", out int offset)) return null;
+        return (FmText.Pointer(_memory, Address + offset), FmText.Pointer(_memory, Address + offset + 8), FmText.Pointer(_memory, Address + offset + 16));
+    }
+
+    /// <summary>Memory for writes to the list: they, and undoing them, are refused once the game has moved the list.</summary>
+    private ObjectGuard ListMemory()
+    {
+        var now = AddonPointers();
+        return ObjectGuard.Narrow(_memory, () => AddonPointers() is { } p && p.Start == now?.Start && p.Capacity == now?.Capacity);
+    }
+
+    private void WriteList(nint address, byte[] data)
+    {
+        if (!ListMemory().TryWriteBytes(address, data)) throw new MemoryAccessException($"Write of {data.Length} bytes at 0x{address:X} failed.");
     }
 
     /// <summary>The raw addon list, for Revert and undo.</summary>
     private byte[]? ReadAddonBytes()
     {
+        if (AddonPointers() is { Start: not 0 } p && p.Start == p.End) return [];   // a list with room, but nothing in it
         if (AddonList() is not { } list) return null;
         var bytes = new byte[list.Count * AddonSize];
         return _memory.TryReadBytes(list.Start, bytes) ? bytes : null;
@@ -192,16 +314,20 @@ public sealed class ContractView
 
     private void RestoreAddonBytes(byte[]? saved)
     {
-        if (saved is null || AddonList() is not { } list || list.Count * AddonSize != saved.Length) return;
+        if (saved is null || AddonPointers() is not { } p || p.Start == 0) return;
+
+        // Clauses were added or removed: put the whole list back, if it still fits where the list is now.
+        if (p.End - p.Start != saved.Length)
+        {
+            if (p.Capacity - p.Start < saved.Length || p.Capacity - p.Start > 64 * AddonSize || p.End < p.Start) return;
+            if (saved.Length > 0) WriteList(p.Start, saved);
+            WriteList(Address + _layout.Contract["addons"] + 8, BitConverter.GetBytes((long)(p.Start + saved.Length)));
+            return;
+        }
+        if (AddonList() is not { } list) return;
         var now = new byte[saved.Length];
         if (!_memory.TryReadBytes(list.Start, now)) return;
-        // Only put back values, and only where the entry is still the same kind.
-        for (int i = 0; i < list.Count; i++)
-        {
-            int at = i * AddonSize;
-            if (BitConverter.ToUInt16(now, at + 6) != BitConverter.ToUInt16(saved, at + 6)) continue;
-            _memory.TryWriteBytes(list.Start + at, saved.AsSpan(at, 6));
-        }
+        if (!now.AsSpan().SequenceEqual(saved)) WriteList(list.Start, saved);
     }
 
     /// <summary>Day-of-year is in the low 9 bits (upper bits are flags on some dates). Year 1900 = no date.</summary>
@@ -213,4 +339,4 @@ public sealed class ContractView
         return new DateOnly(year, 1, 1).AddDays(day - 1);
     }
 }
-public readonly record struct ContractState(ushort Wage, ushort Day, ushort Year, byte[]? Addons);
+public readonly record struct ContractState(ushort Wage, ushort Day, ushort Year, byte[]? Addons, uint LeavingFlags = 0);

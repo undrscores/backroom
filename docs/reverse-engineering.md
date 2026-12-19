@@ -94,6 +94,13 @@ how the UI asks the engine for data.
   game-count clauses), 0x25/0x27 (small money: probably other per-match bonuses), 0x28/0x29 (money + count).
   Only your own club's contracts can be viewed in game, so matching a type needs a player at your club who has it
   (`scanner clubaddons --club "X"` lists every entry per player; `addontypes` counts types across the save).
+- **Leaving at end of contract = bit 0x40000 of the u32 flags at contract +0x28** (build 0.9.2701.0; found from Maja Nilsson of
+  Jitex BK, the only one of her squad with it). Set on 72 of 81,347 player contracts, and all 72 run out that same year.
+  Bit 0x10 is set on 69 of those 72 (not on hers) and on nobody else. Clearing it has not been confirmed in game yet.
+- **Contract +0x30 is the complaint history**, not transfers: `{count, pointers}` to 0x1C-byte records (start date, end date or
+  1900 while it is still open, person/club ids, a text id at +0x16, a state byte at +0x18).
+- **The addon list is a normal vector**: +0x78 is the end of its capacity. Nearly all are exactly full (about 800 of 58,800 have room),
+  so the editor reuses a slot instead of growing the list, which would need memory from the game's own allocator.
 - **Competition bonuses live in a second list** (`+0x80` begin, `+0x88` end): a 16-byte header `{0x07680001, -1, -1, -1}` then
   16-byte entries `{kind, competition id, amount GBP, 0xFFFF}`. Clara: `{0, 6786, 897}` = "Winning the Svenska Cupen" €1K;
   Alcaide: `{6, 6616, 1202}` = "Avoiding relegation from the Damallsvenskan" €1.4K. Not editable yet.
