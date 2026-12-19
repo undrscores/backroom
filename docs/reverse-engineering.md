@@ -1,6 +1,6 @@
 # Reverse-engineering FM27: contributor guide (Backroom)
 
-## What we know (FM27 Game Pass build 0.9.2562.0)
+## What we know (FM27 Game Pass build 0.9.2562.0; offsets also checked on 0.9.2667.0 and 0.9.2701.0)
 | Fact | Value |
 |---|---|
 | Process | `fm.exe`, 64-bit, MSIX-packaged (`SportsInteractive.FootballManager27_..._5w3tn6tb6stnm`) |

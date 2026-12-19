@@ -72,7 +72,7 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 - **Revert changes** and mass-edit undo only cover the current attach.
 
 ## Requirements
-- Windows 10/11 and FM27. The tested target is Xbox / PC Game Pass builds 0.9.2562.0 and 0.9.2667.0.
+- Windows 10/11 and FM27. The tested target is Xbox / PC Game Pass builds 0.9.2562.0, 0.9.2667.0 and 0.9.2701.0.
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 - Administrator rights, which are needed to read and write another process's memory. The app asks for them itself.
 
