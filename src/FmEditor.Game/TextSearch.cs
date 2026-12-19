@@ -3,9 +3,19 @@ using System.Text;
 
 namespace FmEditor.Game;
 
-/// <summary>Search that ignores case and accents, so "bonmati" finds "Bonmatí" and "odegaard" finds "Ødegaard".</summary>
+/// <summary>Search ignores case and accents; whitespace-separated terms can match in any order across fields.</summary>
 public static class TextSearch
 {
+    public static string[] SplitTerms(string query) =>
+        query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+    public static bool ContainsAllTerms(string text, IReadOnlyList<string> terms)
+    {
+        foreach (var term in terms)
+            if (!text.Contains(term, StringComparison.Ordinal)) return false;
+        return true;
+    }
+
     public static string Fold(string text)
     {
         var sb = new StringBuilder(text.Length);

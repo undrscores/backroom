@@ -22,6 +22,16 @@ public class MassEditTests
         Assert.Equal(expected, MassMath.Compute(op, current, value));
     }
 
+    [Theory]
+    [InlineData(MassOp.Add, long.MaxValue - 1, 2, long.MaxValue)]
+    [InlineData(MassOp.Add, long.MinValue + 1, -2, long.MinValue)]
+    [InlineData(MassOp.Subtract, long.MinValue + 1, 2, long.MinValue)]
+    [InlineData(MassOp.Subtract, long.MaxValue - 1, -2, long.MaxValue)]
+    [InlineData(MassOp.Multiply, int.MaxValue, 9_000_000_000_000_000, long.MaxValue)]
+    [InlineData(MassOp.Multiply, int.MinValue, 9_000_000_000_000_000, long.MinValue)]
+    public void Compute_saturates_when_the_result_exceeds_long_range(MassOp op, long current, long value, long expected) =>
+        Assert.Equal(expected, MassMath.Compute(op, current, value));
+
     // ---- The editor, on a trivial fake target -----------------------------------------------------
 
     private sealed class Box { public long Value; public long Max = 20; public string Name = "box"; }
@@ -69,6 +79,63 @@ public class MassEditTests
         Assert.Equal(1, result.Failed);
         Assert.Equal("boom", result.FirstError);
         Assert.Equal([11L, 2L, 13L], boxes.Select(b => b.Value));
+    }
+
+    [Fact]
+    public void A_failed_target_is_rolled_back_if_an_earlier_slot_was_changed()
+    {
+        var box = new Box { Value = 1, Max = 100 };
+        var editor = new MassEditor<Box>("boxes",
+            [new MassField<Box>("Value", b =>
+            [
+                new ValueSlot(() => b.Value, v => b.Value = v),
+                new ValueSlot(() => b.Max, _ => throw new InvalidOperationException("boom")),
+            ])],
+            () => [box],
+            b => { long value = b.Value, max = b.Max; return () => { b.Value = value; b.Max = max; }; },
+            b => b.Name);
+
+        var result = editor.Apply(0, MassOp.Add, 1);
+
+        Assert.Equal(1, result.Failed);
+        Assert.Equal("boom", result.FirstError);
+        Assert.Equal(1, box.Value);
+        Assert.Equal(100, box.Max);
+        Assert.False(editor.CanUndo);
+    }
+
+    [Fact]
+    public void A_failed_rollback_remains_available_to_undo()
+    {
+        var box = new Box { Value = 1, Max = 100 };
+        int rollbackAttempts = 0;
+        var editor = new MassEditor<Box>("boxes",
+            [new MassField<Box>("Value", b =>
+            [
+                new ValueSlot(() => b.Value, v => b.Value = v),
+                new ValueSlot(() => b.Max, _ => throw new InvalidOperationException("write failed")),
+            ])],
+            () => [box],
+            b =>
+            {
+                long value = b.Value;
+                return () =>
+                {
+                    if (++rollbackAttempts == 1) throw new InvalidOperationException("rollback failed");
+                    b.Value = value;
+                };
+            },
+            b => b.Name);
+
+        var result = editor.Apply(0, MassOp.Add, 1);
+
+        Assert.Equal(1, result.Failed);
+        Assert.Contains("Rollback also failed: rollback failed", result.FirstError);
+        Assert.Equal(2, box.Value);
+        Assert.True(editor.CanUndo);
+
+        Assert.Equal(1, editor.Undo().Changed);
+        Assert.Equal(1, box.Value);
     }
 
     [Fact]
@@ -179,5 +246,71 @@ public class MassEditTests
         Assert.Equal(1, result.Targets);
         Assert.Equal(0, result.Changed);
         Assert.Equal(0, result.Failed);
+    }
+
+    [Fact]
+    public void Squad_attribute_action_uses_the_player_fields_and_is_undoable()
+    {
+        var (memory, originalPlayer) = PlayerTests.Build();
+        var journal = new WriteJournal(memory);
+        var layout = GameLayout.Load(GameLayout.FindLayoutFile("0.9.2562.0")!);
+        var player = new Player(journal, layout, originalPlayer.Address);
+
+        var result = SquadActions.Apply([player], SquadAction.AttributesUp);
+
+        Assert.Equal(new SquadActionResult(1, 1, 0, null), result);
+        Assert.Equal(13, player.Attributes.Get("Finishing"));
+        var undo = journal.Undo();
+        Assert.True(undo.Restored > 0);
+        Assert.Equal(0, undo.Failed);
+        Assert.Equal(12, player.Attributes.Get("Finishing"));
+    }
+
+    [Fact]
+    public void Squad_number_actions_use_the_verified_scales_and_are_undoable()
+    {
+        var (memory, originalPlayer) = PlayerTests.Build();
+        var layout = GameLayout.Load(GameLayout.FindLayoutFile("0.9.2562.0")!);
+        originalPlayer.Condition.Set(7200);
+        originalPlayer.MatchSharpness.Set(6500);
+        originalPlayer.Happiness.Set(10);
+        var journal = new WriteJournal(memory);
+        var player = new Player(journal, layout, originalPlayer.Address);
+
+        using (journal.BeginStep())
+        {
+            SquadActions.Apply([player], SquadAction.FullFitness);
+            SquadActions.Apply([player], SquadAction.FullMatchSharpness);
+            SquadActions.Apply([player], SquadAction.MaxHappiness);
+        }
+
+        Assert.Equal(10000, player.Condition.Get());
+        Assert.Equal(10000, player.MatchSharpness.Get());
+        Assert.Equal(20, player.Happiness.Get());
+        Assert.Equal((3, 0), journal.Undo());
+        Assert.Equal(7200, player.Condition.Get());
+        Assert.Equal(6500, player.MatchSharpness.Get());
+        Assert.Equal(10, player.Happiness.Get());
+    }
+
+    [Fact]
+    public void Explicit_journal_step_keeps_slow_squad_actions_as_one_undo()
+    {
+        var (memory, originalPlayer) = PlayerTests.Build();
+        var layout = GameLayout.Load(GameLayout.FindLayoutFile("0.9.2562.0")!);
+        var clock = 0L;
+        var journal = new WriteJournal(memory, () => clock);
+        var player = new Player(journal, layout, originalPlayer.Address);
+
+        using (journal.BeginStep())
+        {
+            player.Condition.Set(10000);
+            clock += 1000;
+            player.Happiness.Set(20);
+        }
+
+        Assert.Equal((2, 0), journal.Undo());
+        Assert.Equal(0, player.Condition.Get());
+        Assert.Equal(0, player.Happiness.Get());
     }
 }

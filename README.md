@@ -23,17 +23,18 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Compare | Pick one player, select another, and see every value side by side with the better one highlighted | ✅ |
 | Change history | **Changes…** lists everything edited since you attached, with revert for one or all | ✅ |
 | Auto-attach | Connects once a save has loaded, and again after you load another (can be turned off) | ✅ |
-| Remembered setup | Filters, sort order, window size and position, currency, your club and shortlist are kept between runs | ✅ |
+| Remembered setup | Filters, sort order, window size and position, currency, your club, shortlist and history-recording preference are kept between runs | ✅ |
 | Layout | Drag the divider; show or hide columns; fold the ability, contract and personality sections | ✅ |
 | Shortcuts | **Ctrl+F** search (then **Down** or **Enter** moves into the list), **Ctrl+1/2/3** Players / Staff / Clubs, **Ctrl+,** settings, **Esc** clear filters, **F5** re-read the person, **Ctrl+Z** undo and **Ctrl+Y** redo, **Ctrl +/-/0** zoom the interface | ✅ |
 | Themes | Nine colour schemes (Backroom Dark and Light, Gruvbox Dark and Light, Tokyo Night, Rosé Pine and Rosé Pine Dawn, Catppuccin Mocha, Nord) in **Settings**. The choice applies at once to every window, including the title bar, and is remembered | ✅ |
 | Several at once | Ctrl/Shift-click rows to shortlist or mass edit just those; right-click for the row menu | ✅ |
 | Attribute filters | Only players with at least the values you set, e.g. Pace 15 and Finishing 14 | ✅ |
+| Search presets | Save, apply and delete named searches for Players, Staff or Clubs, including that list's sort; the active search and sort are remembered between runs, and other lists keep their sort | ✅ |
 | Copy attributes | Copy a player's attributes, positions and personality onto others | ✅ |
 | Player templates | Right-click a player, **Save as template**, then apply it (everything, or just attributes, positions or personality) to one or many players, in any save. Kept between runs | ✅ |
 | Squad overview | Your club's wage bill, average age, contracts running out and cover for each position | ✅ |
 | Player list | ~56k players in under a second. Sort by name, age, club, best positions, CA, PA | ✅ |
-| Search & filters | Name / club / nation search, position (15+), max age, min CA, min PA, **Wonderkids** preset | ✅ |
+| Search & filters | Name / club / nation search (all words match in any order), position (15+), max age, min CA, min PA, **Wonderkids** preset | ✅ |
 | Export | Filtered player or staff list to CSV with every named attribute (players: incl. hidden and position ratings) | ✅ |
 | Player attributes | All 36 visible + 11 goalkeeping + 5 **hidden** attributes, left/right foot | ✅ |
 | Positions | All 15 position ratings (1–20) | ✅ |
@@ -42,6 +43,8 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Height | Height in cm | ✅ |
 | Personality | All 8 traits for players and staff (storage order confirmed in game), each with a plain-English hint. Players show an **estimated FM label** and a **Set personality type** dropdown for the 39 labels, built from the published label rules (FMScout guide) with the Determination or Leadership each label needs. Six labels were confirmed against the game; the rest are still being checked, and a few (Born Leader, Devoted) may be shown as a neighbouring label | ✅ / 🔶 labels being verified |
 | Quick actions | Attributes ±1, PA 200, CA = PA, ideal hidden attributes | ✅ |
+| Squad actions | Apply those quick actions, heal injuries, or set fitness, match sharpness and happiness for 2+ selected players or the filtered list; two-click confirmation, undo with Ctrl+Z | ✅ |
+| Player history | Opt in under **Settings** to save local snapshots of the selected player every 15 minutes while attached; open **History…** to chart current/potential ability, attributes and other existing numeric fields | ✅ |
 | Freeze values | A lock box beside every attribute, position, personality trait and ability value, plus **Freeze attributes** / **Unfreeze** buttons for the person on screen. While the editor is attached, a frozen value is put back within a moment whenever the game changes it (training, ageing, matches). Moving a frozen slider changes what is kept; undo and mass edit do the same. Locks are remembered between sessions: after you attach again, each one is put back on the same person (matched by ID and name), so loading a different save that contains the same people will lock them too. A lock on someone who is not found waits until they are. Locks end when you unfreeze them or press **Unfreeze all**. The top bar counts frozen values (and locks waiting for someone who is not in the loaded save), with **List…** to see every lock and release them one by one, and **Unfreeze all** | ✅ tested on live memory |
 | Undo | Exact per-session revert of every player/staff you opened | ✅ |
 | Staff | ~55k staff: list, search, edit all 22 attributes, including Determination (Coaching / Mental / Knowledge / Scouting / Medical tabs), and personality | ✅ |
@@ -96,7 +99,7 @@ Prebuilt zips will appear under Releases once a version is tagged. To build it y
 | "Could not open …" in the status bar | You probably loaded another save. Click **Attach** again. |
 | An edit doesn't show in the game | Close and reopen that player's screen, or let a day pass. Some values only refresh then. |
 | Build error "file is locked" | The editor is still running. Close it before running `dotnet build`. |
-| Settings look wrong | They live in `%APPDATA%\FM27LiveEditor\settings.json`. A damaged file is kept as `settings.json.bad` and the editor starts with defaults. |
+| Settings or history won't load | Settings and player history are local JSON files in `%APPDATA%\FM27LiveEditor`. An unreadable file is preserved as the corresponding `.bad` file; history load warnings appear in the status bar. |
 
 ## Continuous integration
 GitHub Actions builds the solution and runs the test suite on Windows for every push and pull request.

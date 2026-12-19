@@ -19,6 +19,7 @@ public sealed class WriteJournal : IMemory
     private readonly List<List<Entry>> _redo = [];
     private long _lastWrite;
     private bool _undoing;
+    private bool _explicitStep;
 
     public WriteJournal(IMemory memory, Func<long>? clock = null)
     {
@@ -35,6 +36,22 @@ public sealed class WriteJournal : IMemory
 
     public bool CanRedo { get { lock (_steps) return _redo.Count > 0; } }
 
+    /// <summary>Keeps all writes in a long-running operation together as one undoable step.</summary>
+    public IDisposable BeginStep()
+    {
+        Monitor.Enter(_steps);
+        if (_explicitStep)
+        {
+            Monitor.Exit(_steps);
+            throw new InvalidOperationException("An explicit journal step is already active.");
+        }
+
+        _explicitStep = true;
+        _steps.Add([]);
+        if (_steps.Count > MaxSteps) _steps.RemoveAt(0);
+        return new StepScope(this);
+    }
+
     /// <summary>Called by <see cref="ObjectGuard"/> just before it writes.</summary>
     internal void Record(ObjectGuard guard, nint address, ReadOnlySpan<byte> data)
     {
@@ -46,12 +63,33 @@ public sealed class WriteJournal : IMemory
             if (!_memory.TryReadBytes(address, old) || data.SequenceEqual(old)) return;
 
             long now = _clock();
-            if (_steps.Count == 0 || now - _lastWrite > GapMilliseconds) _steps.Add([]);
+            if (_steps.Count == 0 || (!_explicitStep && now - _lastWrite > GapMilliseconds)) _steps.Add([]);
             if (_steps.Count > MaxSteps) _steps.RemoveAt(0);
             _lastWrite = now;
             _redo.Clear();
             _steps[^1].Add(new Entry(guard, address, old, data.ToArray()));
         }
+    }
+
+    private void EndStep()
+    {
+        try
+        {
+            if (_steps.Count > 0 && _steps[^1].Count == 0) _steps.RemoveAt(_steps.Count - 1);
+            _explicitStep = false;
+            _lastWrite = long.MinValue / 2;
+        }
+        finally
+        {
+            Monitor.Exit(_steps);
+        }
+    }
+
+    private sealed class StepScope(WriteJournal journal) : IDisposable
+    {
+        private WriteJournal? _journal = journal;
+
+        public void Dispose() => Interlocked.Exchange(ref _journal, null)?.EndStep();
     }
 
     /// <summary>

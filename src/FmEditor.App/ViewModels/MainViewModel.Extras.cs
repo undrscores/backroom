@@ -18,17 +18,25 @@ public sealed partial class ShortlistMark : ObservableObject
 public sealed partial class MainViewModel
 {
     private const string ClubCurrency = "Club's own";
+    private static readonly TimeSpan PlayerHistoryInterval = TimeSpan.FromMinutes(15);
     public const string NoClub = "(none)";
 
-    private readonly string _settingsFolder = UserSettings.DefaultFolder;
+    private readonly string _settingsFolder;
+    private readonly PlayerHistoryStore _playerHistory;
+    private DateTimeOffset _lastPlayerHistorySnapshot = DateTimeOffset.UtcNow;
     public UserSettings Settings { get; }
 
-    public MainViewModel()
+    public MainViewModel() : this(UserSettings.DefaultFolder) { }
+
+    public MainViewModel(string settingsFolder)
     {
+        _settingsFolder = settingsFolder;
         Settings = UserSettings.Load(_settingsFolder);
+        _playerHistory = new PlayerHistoryStore(_settingsFolder);
         RestoreSettings();
         RestoreAttributeFilters();
         LoadPresetNames();
+        if (_playerHistory.LoadWarning is { } warning) Status = warning;
     }
 
     // ---- Remembering the setup -------------------------------------------------------------------
@@ -52,6 +60,7 @@ public sealed partial class MainViewModel
         _requireFit = Get("requireFit", "true") == "true";
         _onlyMyClub = Get("onlyMyClub") == "true";
         _shortlistOnly = Get("shortlistOnly") == "true";
+        _recordPlayerHistory = Settings.RecordPlayerHistory;
         _autoAttach = Settings.AutoAttach;
         _experimental = Settings.Experimental;
         _selectedTheme = Themes.Find(Settings.Theme).Name;
@@ -66,6 +75,7 @@ public sealed partial class MainViewModel
         Settings.Mode = Mode.ToString();
         Settings.AutoAttach = AutoAttach;
         Settings.Experimental = Experimental;
+        Settings.RecordPlayerHistory = RecordPlayerHistory;
         Settings.Filters = CaptureFilters();
         try
         {
@@ -270,6 +280,33 @@ public sealed partial class MainViewModel
     private bool _watching;
     private bool MassEditRunning => new[] { _massPlayers, _massStaff, _massClubs }.Any(m => m?.IsBusy == true);
 
+    [ObservableProperty] private bool _recordPlayerHistory;
+
+    partial void OnRecordPlayerHistoryChanged(bool value)
+    {
+        _lastPlayerHistorySnapshot = value ? DateTimeOffset.MinValue : DateTimeOffset.UtcNow;
+        SaveSettings();
+    }
+
+    public IReadOnlyList<PlayerHistorySnapshot> PlayerHistory(PlayerRow player) =>
+        _playerHistory.Get(player.PersonId, player.Name);
+
+    private void CapturePlayerHistoryIfDue()
+    {
+        if (!RecordPlayerHistory || SelectedPlayer is not { } selected) return;
+        var now = DateTimeOffset.UtcNow;
+        if (now - _lastPlayerHistorySnapshot < PlayerHistoryInterval) return;
+        _lastPlayerHistorySnapshot = now;
+        try
+        {
+            _playerHistory.Capture(selected.Summary.Player, now);
+        }
+        catch (Exception ex)
+        {
+            Status = $"Could not save player history for {selected.Name}: {ex.Message}";
+        }
+    }
+
     /// <summary>Called every few seconds: attaches when FM is ready, and notices when it closes or loads another save.</summary>
     public async Task WatchGameAsync()
     {
@@ -297,6 +334,9 @@ public sealed partial class MainViewModel
             {
                 await AttachAsync(quiet: true);
             }
+
+            if (_session is { } current && running == current.Process.ProcessId)
+                CapturePlayerHistoryIfDue();
         }
         catch (Exception ex)
         {

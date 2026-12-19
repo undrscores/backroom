@@ -5,6 +5,18 @@ namespace FmEditor.Tests;
 
 public class GameDateTests
 {
+    [Theory]
+    [InlineData(2024, 366, 2024, 12, 31)]
+    [InlineData(2025, 365, 2025, 12, 31)]
+    public void Converts_valid_day_of_year(int year, int day, int expectedYear, int expectedMonth, int expectedDay) =>
+        Assert.Equal(new DateOnly(expectedYear, expectedMonth, expectedDay), GameDate.FromDayOfYear(year, day));
+
+    [Theory]
+    [InlineData(2025, 366)]
+    [InlineData(2024, 0)]
+    public void Rejects_invalid_day_of_year(int year, int day) =>
+        Assert.Null(GameDate.FromDayOfYear(year, day));
+
     [Fact]
     public void Uses_the_newest_signing_date_but_ignores_a_couple_of_outliers()
     {
