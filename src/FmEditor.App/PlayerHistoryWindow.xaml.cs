@@ -25,7 +25,7 @@ public partial class PlayerHistoryWindow : Window
     {
         InitializeComponent();
         Themes.Style(this);
-        Heading.Text = playerName;
+        Heading.Title = playerName;
         _readSnapshots = readSnapshots;
         Reload();
     }
@@ -79,24 +79,24 @@ public partial class PlayerHistoryWindow : Window
         if (min == max) { min--; max++; }
 
         var muted = TryFindResource("Muted") as Brush ?? Brushes.Gray;
-        var accent = TryFindResource("Accent") as Brush ?? Brushes.DodgerBlue;
+        var accent = TryFindResource("Link") as Brush ?? Brushes.DodgerBlue;
         ChartCanvas.Children.Add(new Polyline
         {
             Points = new PointCollection { new(left, top), new(left, bottom), new(right, bottom) },
-            Stroke = muted,
-            StrokeThickness = 1,
+            Stroke = TryFindResource("Text") as Brush ?? muted,
+            StrokeThickness = 2,
         });
 
-        var line = new Polyline { Stroke = accent, StrokeThickness = 2 };
+        var line = new Polyline { Stroke = accent, StrokeThickness = 3 };
         for (int i = 0; i < points.Count; i++)
         {
             double x = points.Count == 1 ? (left + right) / 2 : left + (right - left) * i / (points.Count - 1);
             double y = bottom - (bottom - top) * (points[i].Value - min) / (max - min);
             line.Points.Add(new Point(x, y));
-            var dot = new Ellipse { Width = 6, Height = 6, Fill = accent };
+            var dot = new Rectangle { Width = 9, Height = 9, Fill = accent };
             ChartCanvas.Children.Add(dot);
-            Canvas.SetLeft(dot, x - 3);
-            Canvas.SetTop(dot, y - 3);
+            Canvas.SetLeft(dot, x - 4.5);
+            Canvas.SetTop(dot, y - 4.5);
         }
         ChartCanvas.Children.Add(line);
 

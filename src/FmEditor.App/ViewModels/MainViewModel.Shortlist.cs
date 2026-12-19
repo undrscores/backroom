@@ -43,8 +43,7 @@ public sealed partial class MainViewModel
             Status = $"The {ShortlistNoun} shortlist is already empty.";
             return;
         }
-        if (System.Windows.MessageBox.Show($"Remove all {count:N0} {ShortlistNoun} from the shortlist?", "Clear shortlist",
-                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
+        if (!MessageWindow.Ask($"Remove all {count:N0} {ShortlistNoun} from the shortlist?", "Clear shortlist")) return;
 
         CurrentShortlist.Clear();
         foreach (var r in _allPlayers) if (!IsStaffMode) r.Mark.Set(false);

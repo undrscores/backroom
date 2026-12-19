@@ -134,6 +134,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<string> PositionOptions { get; private set; } = [AnyPosition];
 
+    /// <summary>How many are shown, for the block at the top right.</summary>
+    public string ListCount => (Mode switch { ViewMode.Staff => Staff.Count, ViewMode.Clubs => Clubs.Count, _ => Players.Count }).ToString("N0");
+    public string ListNoun => Mode switch { ViewMode.Staff => "staff", ViewMode.Clubs => "clubs", _ => "players" };
+
     public string ListCountText => Mode switch
     {
         ViewMode.Staff => $"{Staff.Count:N0} staff · click a column header to sort",
@@ -190,10 +194,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             opened = session;
 
             // Offsets are per game version: editing with the wrong ones could corrupt the save.
-            bool readOnly = session.IsBuildMismatch && MessageBox.Show(
+            bool readOnly = session.IsBuildMismatch && !MessageWindow.Ask(
                 $"This FM27 is version {session.GameBuild}, but the editor's memory layout was made for {layout.Build}. " +
                 "Editing may write to the wrong places.\n\nAllow editing anyway? Choose No to look without changing anything.",
-                "Different game version", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes;
+                "Different game version", noIsDefault: true);
             if (readOnly)
             {
                 session.Dispose();
@@ -309,6 +313,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShortlistLabel));
         OnPropertyChanged(nameof(SearchLabel));
         OnPropertyChanged(nameof(ListCountText));
+        OnPropertyChanged(nameof(ListCount));
+        OnPropertyChanged(nameof(ListNoun));
         OnPropertyChanged(nameof(MassEdit));
         MassEdit?.Refresh();
     }
@@ -538,6 +544,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (Mode == ViewMode.Players) RefreshSquadActions();
 
         OnPropertyChanged(nameof(ListCountText));
+        OnPropertyChanged(nameof(ListCount));
+        OnPropertyChanged(nameof(ListNoun));
     }
 
     private void Detach()

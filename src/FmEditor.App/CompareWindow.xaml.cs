@@ -14,7 +14,7 @@ public partial class CompareWindow : Window
         _rows = rows;
         LeftColumn.Header = left;
         RightColumn.Header = right;
-        Title = $"{left} vs {right}";
+        Title = Heading.Title = $"{left} vs {right}";
         List.ItemsSource = rows;
     }
 

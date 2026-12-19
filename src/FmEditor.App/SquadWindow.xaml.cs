@@ -12,7 +12,7 @@ public partial class SquadWindow : Window
         string Money(long pounds) => $"{symbol}{Math.Round(pounds * rate):N0}";
 
         Title = $"Squad overview: {club}";
-        ClubName.Text = club;
+        Heading.Title = club;
         Totals.Text = $"{report.Players:N0} players  ·  wage bill {Money(report.WeeklyWageBase)} per week  ·  " +
                       $"average age {report.AverageAge:N1}  ·  average CA {report.AverageAbility:N0}";
         Positions.ItemsSource = report.Positions.Select(p => new

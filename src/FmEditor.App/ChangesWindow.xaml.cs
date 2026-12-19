@@ -44,8 +44,7 @@ public partial class ChangesWindow : Window
     private void RevertAll(object sender, RoutedEventArgs e)
     {
         if (List.ItemsSource is not IReadOnlyList<ItemChange> { Count: > 0 } changes) return;
-        if (MessageBox.Show(this, $"Put back all {changes.Count:N0} changed item(s)?", Title,
-                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (!MessageWindow.Ask($"Put back all {changes.Count:N0} changed item(s)?", "Revert all", noIsDefault: true)) return;
         _model.Revert(changes);
         Reload();
     }

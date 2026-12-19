@@ -12,7 +12,7 @@ namespace FmEditor.App;
 /// <summary>Keyboard shortcuts, row menus, multiple selection, the divider and column choice.</summary>
 public partial class MainWindow
 {
-    private const double EditorMinimum = 380;
+    private const double EditorMinimum = 440;
 
     private void SetUpTools()
     {
@@ -222,6 +222,8 @@ public partial class MainWindow
     private void ApplyZoom()
     {
         ((FrameworkElement)Content).LayoutTransform = new System.Windows.Media.ScaleTransform(_model.Settings.Zoom, _model.Settings.Zoom);
+        // Crisp letters at normal size; spacing that scales evenly at any other.
+        TextOptions.SetTextFormattingMode(this, _model.Settings.Zoom == 1 ? TextFormattingMode.Display : TextFormattingMode.Ideal);
         ZoomLabel.Text = _model.Settings.Zoom.ToString("P0");
     }
 
@@ -291,11 +293,12 @@ public partial class MainWindow
         // Keep room for the editor when the window is narrower than last time.
         void Fit()
         {
-            double room = MainGrid.ActualWidth - 12 - EditorMinimum;
+            // Not the grid's own width: that never gets below what its columns ask for.
+            double room = ((FrameworkElement)MainGrid.Parent).ActualWidth - 3 - EditorMinimum;
             if (room > ListColumn.MinWidth) ListColumn.Width = new GridLength(Math.Min(wanted, room));
         }
 
-        MainGrid.SizeChanged += (_, _) => Fit();
+        ((FrameworkElement)MainGrid.Parent).SizeChanged += (_, _) => Fit();
         Divider.DragCompleted += (_, _) => _model.Settings.ListWidth = wanted = ListColumn.ActualWidth;
     }
 

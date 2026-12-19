@@ -1,13 +1,17 @@
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 
 namespace FmEditor.App;
 
-/// <summary>One colour scheme. Every colour in the app comes from these nine values.</summary>
-public sealed record AppTheme(string Name, bool Dark, string Bg, string Panel, string PanelAlt, string Border,
-    string Text, string Muted, string Accent, string OnAccent, string Good);
+/// <summary>
+/// One colour scheme, in the terms of the house style (bg3lo's docs/style.md): a page with text and lines on it, a side
+/// panel, and colours for filling blocks. Text on a filled block is always Ink; Link and Good are for text on the page.
+/// </summary>
+public sealed record AppTheme(string Name, bool Dark, string Bg, string Panel, string Text, string Muted, string Ink,
+    string Lead, string Link, string Good, string Red, string Yellow, string Pink, string Blue, string Green);
 
 /// <summary>The colour schemes and the code that switches between them while the app runs.</summary>
 public static class Themes
@@ -16,15 +20,25 @@ public static class Themes
 
     public static IReadOnlyList<AppTheme> All { get; } =
     [
-        new(Default, true, "#14161F", "#1C1F2B", "#232736", "#2E3345", "#E6E8EF", "#8C92A6", "#E6007E", "#FFFFFF", "#3DD68C"),
-        new("Backroom Light", false, "#F1F3F8", "#FFFFFF", "#EDF0F6", "#D3D8E4", "#1F2430", "#5F6679", "#D6006F", "#FFFFFF", "#17824C"),
-        new("Gruvbox Dark", true, "#1D2021", "#282828", "#32302F", "#504945", "#EBDBB2", "#A89984", "#FE8019", "#1D2021", "#B8BB26"),
-        new("Gruvbox Light", false, "#F2E5BC", "#FBF1C7", "#EBDBB2", "#D5C4A1", "#3C3836", "#7C6F64", "#AF3A03", "#FBF1C7", "#79740E"),
-        new("Tokyo Night", true, "#16161E", "#1A1B26", "#24283B", "#3B4261", "#C0CAF5", "#787C99", "#7AA2F7", "#16161E", "#9ECE6A"),
-        new("Rosé Pine", true, "#191724", "#1F1D2E", "#26233A", "#403D52", "#E0DEF4", "#908CAA", "#EB6F92", "#191724", "#9CCFD8"),
-        new("Rosé Pine Dawn", false, "#FAF4ED", "#FFFAF3", "#F2E9E1", "#DFDAD9", "#575279", "#797593", "#B4637A", "#FFFAF3", "#286983"),
-        new("Catppuccin Mocha", true, "#181825", "#1E1E2E", "#313244", "#45475A", "#CDD6F4", "#9399B2", "#CBA6F7", "#1E1E2E", "#A6E3A1"),
-        new("Nord", true, "#2B303B", "#2E3440", "#3B4252", "#4C566A", "#ECEFF4", "#A3ADC0", "#88C0D0", "#2E3440", "#A3BE8C"),
+        // The house colours. Blue is Backroom's lead colour.
+        new(Default, true, "#1A1023", "#2A1A38", "#FFF1D0", "#B9A5AE", "#1A1023",
+            "#6F8CFF", "#8FA4FF", "#2FD6A4", "#F2412B", "#FFB400", "#FF7AB8", "#6F8CFF", "#00B884"),
+        new("Backroom Light", false, "#FFF1D0", "#FFE3A6", "#1A1023", "#6A5566", "#1A1023",
+            "#6F8CFF", "#2B45C9", "#00664A", "#F2412B", "#FFB400", "#FF7AB8", "#6F8CFF", "#00B884"),
+        new("Gruvbox Dark", true, "#1D2021", "#32302F", "#EBDBB2", "#A89984", "#1D2021",
+            "#FE8019", "#FE8019", "#B8BB26", "#FB4934", "#FABD2F", "#D3869B", "#83A598", "#B8BB26"),
+        new("Gruvbox Light", false, "#FBF1C7", "#EBDBB2", "#3C3836", "#665C54", "#1D2021",
+            "#FE8019", "#AF3A03", "#5F5B00", "#FB4934", "#FABD2F", "#D3869B", "#83A598", "#B8BB26"),
+        new("Tokyo Night", true, "#16161E", "#24283B", "#C0CAF5", "#8F94B8", "#16161E",
+            "#7AA2F7", "#7AA2F7", "#9ECE6A", "#F7768E", "#E0AF68", "#BB9AF7", "#7AA2F7", "#9ECE6A"),
+        new("Rosé Pine", true, "#191724", "#26233A", "#E0DEF4", "#908CAA", "#191724",
+            "#EB6F92", "#EB6F92", "#9CCFD8", "#EB6F92", "#F6C177", "#EBBCBA", "#C4A7E7", "#9CCFD8"),
+        new("Rosé Pine Dawn", false, "#FAF4ED", "#F2E9E1", "#575279", "#6E6A86", "#1F1B33",
+            "#D7827E", "#A04B64", "#286983", "#D7827E", "#EA9D34", "#E6B4B0", "#B8A5CC", "#7FB5BC"),
+        new("Catppuccin Mocha", true, "#181825", "#313244", "#CDD6F4", "#A6ADC8", "#1E1E2E",
+            "#CBA6F7", "#CBA6F7", "#A6E3A1", "#F38BA8", "#F9E2AF", "#F5C2E7", "#89B4FA", "#A6E3A1"),
+        new("Nord", true, "#2E3440", "#3B4252", "#ECEFF4", "#B4BDCE", "#2E3440",
+            "#88C0D0", "#88C0D0", "#A3BE8C", "#D8917B", "#EBCB8B", "#C79FC0", "#88C0D0", "#A3BE8C"),
     ];
 
     public static IReadOnlyList<string> Names { get; } = All.Select(t => t.Name).ToList();
@@ -36,45 +50,39 @@ public static class Themes
     {
         var t = Find(name);
         var resources = Application.Current.Resources;
-        void Set(string key, Color color)
+        void Set(string key, string hex)
         {
             // Replaced, not recoloured: styles freeze the brushes they use, and DynamicResource picks up the new object.
-            var brush = new SolidColorBrush(color);
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
             brush.Freeze();
             resources[key] = brush;
         }
 
-        Color Parse(string hex) => (Color)ColorConverter.ConvertFromString(hex);
-        var panel = Parse(t.Panel);
-        var muted = Parse(t.Muted);
-        Set("Bg", Parse(t.Bg));
-        Set("Panel", panel);
-        Set("PanelAlt", Parse(t.PanelAlt));
-        Set("Border", Parse(t.Border));
-        Set("Text", Parse(t.Text));
-        Set("Muted", muted);
-        Set("Accent", Parse(t.Accent));
-        Set("OnAccent", Parse(t.OnAccent));
-        Set("Good", Parse(t.Good));
-        Set("Thumb", Blend(muted, panel, 0.35));
-        Set("ThumbHover", Blend(muted, panel, 0.7));
+        Set("Bg", t.Bg);
+        Set("Panel", t.Panel);
+        Set("Text", t.Text);
+        Set("Muted", t.Muted);
+        Set("Ink", t.Ink);
+        Set("Lead", t.Lead);
+        Set("Link", t.Link);
+        Set("Good", t.Good);
+        Set("Red", t.Red);
+        Set("Yellow", t.Yellow);
+        Set("Pink", t.Pink);
+        Set("Blue", t.Blue);
+        Set("Green", t.Green);
 
         foreach (Window window in Application.Current.Windows) StyleTitleBar(window);
     }
-
-    private static Color Blend(Color top, Color bottom, double amount) => Color.FromRgb(
-        (byte)(bottom.R + (top.R - bottom.R) * amount),
-        (byte)(bottom.G + (top.G - bottom.G) * amount),
-        (byte)(bottom.B + (top.B - bottom.B) * amount));
 
     // ---- Title bar -------------------------------------------------------------------------------
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
 
-    private const int ImmersiveDarkMode = 20, CaptionColor = 35, TextColor = 36;
+    private const int ImmersiveDarkMode = 20, Corners = 33, BorderColor = 34, CaptionColor = 35, TextColor = 36;
 
-    /// <summary>Makes the window's title bar match the theme (Windows 11; harmlessly ignored where unsupported).</summary>
+    /// <summary>Square corners, and a title bar in the page's colours (Windows 11; harmlessly ignored where unsupported).</summary>
     public static void StyleTitleBar(Window window)
     {
         try
@@ -83,16 +91,23 @@ public static class Themes
             var t = Find(CurrentName);
             int dark = t.Dark ? 1 : 0;
             DwmSetWindowAttribute(handle, ImmersiveDarkMode, ref dark, sizeof(int));
-            int caption = ToColorRef(t.Panel), text = ToColorRef(t.Text);
+            int square = 1;
+            DwmSetWindowAttribute(handle, Corners, ref square, sizeof(int));
+            int caption = ToColorRef(t.Bg), text = ToColorRef(t.Text);
             DwmSetWindowAttribute(handle, CaptionColor, ref caption, sizeof(int));
             DwmSetWindowAttribute(handle, TextColor, ref text, sizeof(int));
+            DwmSetWindowAttribute(handle, BorderColor, ref text, sizeof(int));
         }
         catch (Exception) { /* cosmetic only */ }
     }
 
-    /// <summary>Gives a new window the theme's title bar once it has a handle.</summary>
+    /// <summary>Gives a new window the typeface, and the theme's title bar once it has a handle.</summary>
     public static void Style(Window window)
     {
+        window.SetResourceReference(Control.FontFamilyProperty, "Body");
+        window.FontSize = 40.0 / 3; // 10 pt
+        window.UseLayoutRounding = true;
+        TextOptions.SetTextFormattingMode(window, TextFormattingMode.Display);
         window.SourceInitialized += (_, _) => StyleTitleBar(window);
         // Secondary windows close with Esc; the main window uses it to clear filters.
         if (window.GetType() != typeof(MainWindow))

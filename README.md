@@ -26,7 +26,7 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 | Remembered setup | Filters, sort order, window size and position, currency, your club, shortlist and history-recording preference are kept between runs | ✅ |
 | Layout | Drag the divider; show or hide columns; fold the ability, contract and personality sections | ✅ |
 | Shortcuts | **Ctrl+F** search (then **Down** or **Enter** moves into the list), **Ctrl+1/2/3** Players / Staff / Clubs, **Ctrl+,** settings, **Esc** clear filters, **F5** re-read the person, **Ctrl+Z** undo and **Ctrl+Y** redo, **Ctrl +/-/0** zoom the interface | ✅ |
-| Themes | Nine colour schemes (Backroom Dark and Light, Gruvbox Dark and Light, Tokyo Night, Rosé Pine and Rosé Pine Dawn, Catppuccin Mocha, Nord) in **Settings**. The choice applies at once to every window, including the title bar, and is remembered | ✅ |
+| Themes | Nine colour schemes (Backroom Dark and Light, Gruvbox Dark and Light, Tokyo Night, Rosé Pine and Rosé Pine Dawn, Catppuccin Mocha, Nord) in **Settings**. The look is the house style shared with bg3lo: square blocks, thick lines and patterns, with blue as Backroom's colour. The choice applies at once to every window, including the title bar, and is remembered | ✅ |
 | Several at once | Ctrl/Shift-click rows to shortlist or mass edit just those; right-click for the row menu | ✅ |
 | Attribute filters | Only players with at least the values you set, e.g. Pace 15 and Finishing 14 | ✅ |
 | Search presets | Save, apply and delete named searches for Players, Staff or Clubs, including that list's sort; the active search and sort are remembered between runs, and other lists keep their sort | ✅ |
@@ -124,4 +124,6 @@ players, and test edits. When FM updates, a new `layouts/fm27-<build>.json` is u
 
 ## License
 Released under the **GNU General Public License v3.0**. See [LICENSE](LICENSE). Forks must stay open source.
+
+The typefaces in `src/FmEditor.App/Fonts` (Archivo and Dela Gothic One) are under the SIL Open Font License; their licences are in the same folder and ship with the app.
 This project is not affiliated with Sports Interactive or SEGA; "Football Manager" is their trademark.

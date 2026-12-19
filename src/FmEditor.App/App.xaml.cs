@@ -18,7 +18,9 @@ public partial class App : Application
     // Last line of defence: a failed read or write should show a message, not close the editor and lose its Revert data.
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        MessageBox.Show(e.Exception.Message, "Backroom", MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true;
+        try { MessageWindow.Tell(e.Exception.Message, "Something went wrong"); }
+        // The fault may be in the drawing itself, so this one falls back to Windows' own box.
+        catch (Exception) { MessageBox.Show(e.Exception.Message, "Backroom", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 }
