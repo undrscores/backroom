@@ -105,13 +105,17 @@ public sealed class ContractView
     /// <summary>FM's "leaving at end of contract" status.</summary>
     public bool LeavingAtEnd
     {
-        get => CanEditLeaving && (Flags & LeavingBit) != 0;
+        get => CanEditLeaving && ((Flags & LeavingBit) != 0 || LeavingEntry is not null);
         set
         {
             if (!CanEditLeaving) throw new InvalidOperationException("The contract flags are not mapped for this game version.");
             WriteFlags(value ? Flags | LeavingBit : Flags & ~(LeavingBit | LeavingCompanionBit));
+            while (!value && LeavingEntry is { } entry) RemoveAddon(entry);
         }
     }
+
+    /// <summary>The same decision is also kept as an entry in the clause list; clearing only the flag left the person leaving.</summary>
+    private ContractAddon? LeavingEntry => AllAddons.FirstOrDefault(a => (ushort)a.Type == ContractAddon.LeavingMarker);
 
     private uint Flags => _memory.Read<uint>(Address + _layout.Contract["flags"]);
 

@@ -75,6 +75,7 @@ public static class MassFields
         fields.Add(new("Contract · expiry year", p => ExpirySlots(p.Contract)));
         fields.Add(new("Contract · leaving at end of contract (1 yes, 0 no)", p => LeavingSlots(p.Contract)));
         fields.Add(new("Contract · minimum fee release clause (if they have one)", p => ClauseSlots(p.Contract, AddonType.MinimumFeeReleaseClause)));
+        fields.Add(new("Contract · foreign clubs release clause (if they have one)", p => ClauseSlots(p.Contract, AddonType.ForeignReleaseClause)));
 
         // Individual attributes.
         foreach (var (title, names) in tabs)

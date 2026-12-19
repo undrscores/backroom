@@ -163,6 +163,41 @@ public class ContractTests
         Assert.Equal(0x40048013u, mem.Read<uint>(flags));
     }
 
+    /// <summary>Maja Nilsson still showed as leaving with the flag cleared: her list held a 0x36 entry too.</summary>
+    [Fact]
+    public void Cancelling_leaving_also_takes_the_marker_off_the_clause_list()
+    {
+        var c = WithAddons(out var mem);
+        mem.Write((nint)(0x7000 + 4 * 8), -1);
+        mem.Write((nint)(0x7000 + 4 * 8 + 6), ContractAddon.LeavingMarker);
+        Assert.True(c.LeavingAtEnd);
+        var before = c.AllAddons.ToList();
+        var saved = c.Snapshot();
+
+        c.LeavingAtEnd = false;
+        Assert.False(c.LeavingAtEnd);
+        Assert.Equal(before.Where((_, i) => i != 4).Select(a => (a.Type, a.Amount)), c.AllAddons.Select(a => (a.Type, a.Amount)));
+        c.Restore(saved);
+        Assert.Equal(before, c.AllAddons);
+    }
+
+    /// <summary>Lita Egan's clause: 174,541 stored under type 0x10.</summary>
+    [Fact]
+    public void Foreign_and_unnamed_fee_clauses_can_be_edited()
+    {
+        var c = WithAddons(out var mem);
+        mem.Write((nint)(0x7000 + 4 * 8), 174541);
+        foreach (ushort type in new ushort[] { 0x10, 0x12 })
+        {
+            mem.Write((nint)(0x7000 + 4 * 8 + 6), type);
+            Assert.True(c.AllAddons[4].IsFeeClause);
+            c.SetAddon(c.AllAddons[4], 11_640_000);
+            Assert.Equal(10_000_000, c.AllAddons[4].Amount);
+        }
+        mem.Write((nint)(0x7000 + 4 * 8 + 6), (ushort)0x10);
+        Assert.Equal("Foreign clubs release clause", c.AllAddons[4].Label);
+    }
+
     [Fact]
     public void A_new_clause_needs_a_free_slot_or_an_entry_to_replace()
     {

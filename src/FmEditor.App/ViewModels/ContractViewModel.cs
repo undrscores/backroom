@@ -71,10 +71,10 @@ public sealed partial class ContractViewModel : ObservableObject
             ReleaseClauses.Clear();
             LeavingAtEnd = _contract.LeavingAtEnd;
             RefreshChoices();
-            foreach (var addon in _contract.Addons)
+            foreach (var addon in _contract.AllAddons.Where(a => a.Unit != AddonUnit.Unknown))
             {
                 var row = new AddonViewModel(_contract, addon, _status, Refresh);
-                if (addon.IsReleaseClause) ReleaseClauses.Add(row);
+                if (addon.IsFeeClause) ReleaseClauses.Add(row);
                 else Addons.Add(row);
             }
             OnPropertyChanged(nameof(HasAddons));

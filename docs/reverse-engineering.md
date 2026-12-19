@@ -96,7 +96,11 @@ how the UI asks the engine for data.
   (`scanner clubaddons --club "X"` lists every entry per player; `addontypes` counts types across the save).
 - **Leaving at end of contract = bit 0x40000 of the u32 flags at contract +0x28** (build 0.9.2701.0; found from Maja Nilsson of
   Jitex BK, the only one of her squad with it). Set on 72 of 81,347 player contracts, and all 72 run out that same year.
-  Bit 0x10 is set on 69 of those 72 (not on hers) and on nobody else. Clearing it has not been confirmed in game yet.
+  Bit 0x10 is set on 69 of those 72 (not on hers) and on nobody else. Clearing it alone did **not**
+  stop her leaving: FM still showed it two weeks later. Addon type **0x36** (amount -1) is the likely rest of it: 34 contracts have
+  one, always last in the list (so added after signing) and nearly all in their final year. FM has both a "leaving at end of contract"
+  and an "exploring options at end of contract" status. The editor now clears both; not confirmed in game yet.
+- **Addon type 0x10 = release clause for foreign clubs** (Lita Egan, 174,541). 0x02/0x11/0x12/0x1B/0x1F/0x37 are still unnamed fees.
 - **Contract +0x30 is the complaint history**, not transfers: `{count, pointers}` to 0x1C-byte records (start date, end date or
   1900 while it is still open, person/club ids, a text id at +0x16, a state byte at +0x18).
 - **The addon list is a normal vector**: +0x78 is the end of its capacity. Nearly all are exactly full (about 800 of 58,800 have room),
