@@ -195,7 +195,7 @@ public class ContractTests
             Assert.Equal(10_000_000, c.AllAddons[4].Amount);
         }
         mem.Write((nint)(0x7000 + 4 * 8 + 6), (ushort)0x10);
-        Assert.Equal("Foreign clubs release clause", c.AllAddons[4].Label);
+        Assert.Equal("Minimum fee release clause (foreign clubs)", c.AllAddons[4].Label);
     }
 
     [Fact]

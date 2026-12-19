@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using FmEditor.Game;
 
 namespace FmEditor.App;
 
@@ -16,6 +17,19 @@ public sealed class BoolToVisibilityConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
+}
+
+/// <summary>A number box that also takes 5,000,000 and 5M. Text it cannot read marks the box as wrong and changes nothing.</summary>
+public sealed class NumberTextConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object? parameter, CultureInfo culture) =>
+        System.Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
+
+    public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (!NumberText.TryParse(value as string, out long number)) return DependencyProperty.UnsetValue;
+        return targetType == typeof(int) ? (int)Math.Clamp(number, int.MinValue, int.MaxValue) : number;
+    }
 }
 
 /// <summary>Binds a RadioButton's IsChecked to a bool: checked when the bool equals ConverterParameter ("True"/"False").</summary>

@@ -14,6 +14,7 @@ public enum AddonType : ushort
     GoalBonus = 0x21,
     CleanSheetBonus = 0x22,
     UnusedSubstituteFee = 0x26,
+    AssistBonus = 0x27,
 }
 
 /// <summary>What an addon's value is; Unknown for kinds the editor cannot name.</summary>
@@ -47,7 +48,7 @@ public sealed record ContractAddon(int Index, AddonType Type, int Amount, int Pa
     public static IReadOnlyList<AddonType> Addable { get; } =
     [
         AddonType.MinimumFeeReleaseClause, AddonType.ForeignReleaseClause, AddonType.RelegationReleaseClause, AddonType.YearlyWageRise, AddonType.RelegationWageDrop,
-        AddonType.AppearanceFee, AddonType.GoalBonus, AddonType.CleanSheetBonus, AddonType.UnusedSubstituteFee,
+        AddonType.AppearanceFee, AddonType.GoalBonus, AddonType.AssistBonus, AddonType.CleanSheetBonus, AddonType.UnusedSubstituteFee,
     ];
 
     public string Label => Type switch
@@ -55,10 +56,11 @@ public sealed record ContractAddon(int Index, AddonType Type, int Amount, int Pa
         AddonType.YearlyWageRise => "Yearly wage rise (%)",
         AddonType.RelegationWageDrop => "Top division relegation wage drop (%)",
         AddonType.MinimumFeeReleaseClause => "Minimum fee release clause",
-        AddonType.ForeignReleaseClause => "Foreign clubs release clause",
+        AddonType.ForeignReleaseClause => "Minimum fee release clause (foreign clubs)",
         AddonType.RelegationReleaseClause => "Relegation release clause",
         AddonType.AppearanceFee => "Appearance fee",
         AddonType.GoalBonus => "Goal bonus",
+        AddonType.AssistBonus => "Assist bonus",
         AddonType.CleanSheetBonus => "Clean sheet bonus",
         AddonType.UnusedSubstituteFee => "Unused substitute fee",
         AddonType.SeasonalLandmarkGoalBonus => $"Landmark goal bonus (after {Param} league goals)",

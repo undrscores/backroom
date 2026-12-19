@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using FmEditor.App.ViewModels;
@@ -16,6 +17,9 @@ public partial class MainWindow
     private void SetUpTools()
     {
         PreviewKeyDown += OnShortcut;
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Enter && e.OriginalSource is TextBox box && CommitText(box)) e.Handled = true; };
+        // Also raised when another window (the game) is brought to the front, which LostFocus is not.
+        AddHandler(LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) => { if (e.OriginalSource is TextBox box) CommitText(box); }));
         SearchBox.PreviewKeyDown += FocusListFromSearch;
 
         PlayerList.SelectionChanged += (_, _) => _model.SetSelection(PlayerList.SelectedItems.OfType<PlayerRow>().ToList());
@@ -95,6 +99,19 @@ public partial class MainWindow
         ("Export list to CSV…", () => _model.ExportCsvCommand.Execute(null), "Export this list, with all attributes, to a spreadsheet"));
 
     private DataGrid ActiveGrid => _model.Mode switch { ViewMode.Staff => StaffList, ViewMode.Clubs => ClubList, _ => PlayerList };
+
+    /// <summary>
+    /// Saves what was typed in a box that would otherwise wait until something else in this window is clicked.
+    /// Returns false for boxes that save while typing (search and filters).
+    /// </summary>
+    private bool CommitText(TextBox box)
+    {
+        if (box.GetBindingExpression(TextBox.TextProperty) is not { ParentBinding.UpdateSourceTrigger: UpdateSourceTrigger.LostFocus } binding) return false;
+        string typed = box.Text;
+        if (binding.IsDirty) binding.UpdateSource();
+        if (Validation.GetHasError(box)) _model.Status = $"\"{typed}\" isn't a number, so nothing was changed. Type it like 5000000, 5,000,000 or 5M.";
+        return true;
+    }
 
     /// <summary>Down or Enter in the search box moves into the list, so you can search and then pick with the arrow keys.</summary>
     private void FocusListFromSearch(object sender, KeyEventArgs e)

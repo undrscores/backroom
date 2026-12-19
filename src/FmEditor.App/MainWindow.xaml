@@ -12,6 +12,7 @@
 
     <Window.Resources>
         <app:BoolToVisibilityConverter x:Key="Visible"/>
+        <app:NumberTextConverter x:Key="Number"/>
         <app:BoolEqualsConverter x:Key="BoolEquals"/>
         <app:ModeEqualsConverter x:Key="ModeEquals"/>
 
@@ -113,7 +114,7 @@
                                             <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
                                             <Slider Grid.Column="1" Minimum="1" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
                                                     Value="{Binding Value}" VerticalAlignment="Center" Margin="8,0"/>
-                                            <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
+                                            <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
                                                      HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
                                                      <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
                                         </Grid>
@@ -162,7 +163,7 @@
                                     <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
                                     <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value, Delay=150}"
                                             IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
-                                    <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
+                                    <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
                                              HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
                                                      <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
                                 </Grid>
@@ -234,7 +235,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"/>
+                <TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"/>
                 <TextBlock Grid.Column="2" Text="{Binding Suffix}" Margin="6,0,0,0" VerticalAlignment="Center"/>
                 <Button Grid.Column="3" Style="{StaticResource SmallButton}" Content="Remove" Command="{Binding RemoveCommand}" Margin="0"
                         ToolTip="Take this off the contract. Undo puts it back."/>
@@ -249,7 +250,7 @@
                     <WrapPanel>
                         <StackPanel Margin="4,0,16,6">
                             <TextBlock Style="{StaticResource Label}" Text="{Binding Symbol, StringFormat=Wage per week ({0})}"/>
-                            <TextBox Width="120" Text="{Binding Wage, UpdateSourceTrigger=LostFocus}"/>
+                            <TextBox Width="120" Text="{Binding Wage, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"/>
                         </StackPanel>
                         <StackPanel Margin="4,0,16,6">
                             <TextBlock Style="{StaticResource Label}" Text="Expires (dd/mm/yyyy)"/>
@@ -272,7 +273,7 @@
                         </StackPanel>
                         <StackPanel Margin="4,0,8,6">
                             <TextBlock Style="{StaticResource Label}" Text="{Binding Symbol, StringFormat=Value ({0} or %)}"/>
-                            <TextBox Width="110" AutomationProperties.Name="New clause value" Text="{Binding NewClauseValue, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Width="110" AutomationProperties.Name="New clause value" Text="{Binding NewClauseValue, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"/>
                         </StackPanel>
                         <StackPanel Margin="4,0,8,6">
                             <TextBlock Style="{StaticResource Label}" Text="Takes the place of"/>
@@ -339,7 +340,7 @@
                 <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
                 <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value, Delay=150}"
                         IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
-                <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
+                <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
                          HorizontalContentAlignment="Center" FontWeight="SemiBold"/>
                                                      <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
             </Grid>
@@ -380,7 +381,7 @@
                         <TextBlock Text="Overall balance" FontWeight="SemiBold"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,8">
                             <TextBlock Text="{Binding Symbol}" FontSize="22" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBox Width="240" FontSize="20" FontWeight="SemiBold" Text="{Binding Balance, UpdateSourceTrigger=LostFocus}"
+                            <TextBox Width="240" FontSize="20" FontWeight="SemiBold" Text="{Binding Balance, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
                                      ToolTip="Type an amount, e.g. 1500000, 1.5m or -250k, then press Tab"/>
                         </StackPanel>
                         <WrapPanel>
@@ -398,19 +399,19 @@
                         <TextBlock Text="Transfer budget" FontWeight="SemiBold"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,12">
                             <TextBlock Text="{Binding Symbol}" FontSize="22" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBox Width="240" FontSize="20" FontWeight="SemiBold" Text="{Binding TransferBudget, UpdateSourceTrigger=LostFocus}"
+                            <TextBox Width="240" FontSize="20" FontWeight="SemiBold" Text="{Binding TransferBudget, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
                                      ToolTip="Type an amount, e.g. 1500000 or 1.5m, then press Tab"/>
                         </StackPanel>
                         <TextBlock Text="Wage budget per week" FontWeight="SemiBold"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,8">
                             <TextBlock Text="{Binding Symbol}" FontSize="22" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBox Width="240" FontSize="20" FontWeight="SemiBold" Text="{Binding WageBudget, UpdateSourceTrigger=LostFocus}"
+                            <TextBox Width="240" FontSize="20" FontWeight="SemiBold" Text="{Binding WageBudget, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
                                      ToolTip="Type an amount per week, e.g. 5000 or 250k, then press Tab"/>
                         </StackPanel>
                         <TextBlock Text="Wage room per week (board's max allowance for new contracts)" FontWeight="SemiBold"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,8">
                             <TextBlock Text="{Binding Symbol}" FontSize="22" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBox Width="240" FontSize="20" FontWeight="SemiBold" Text="{Binding WageRoom, UpdateSourceTrigger=LostFocus}"
+                            <TextBox Width="240" FontSize="20" FontWeight="SemiBold" Text="{Binding WageRoom, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
                                      ToolTip="The most you can offer a player or staff member per week. Raises the wage budget to current wages plus this amount"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Label}" Text="{Binding WageNote}" TextWrapping="Wrap"/>
