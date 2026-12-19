@@ -76,11 +76,11 @@ It's a free, open alternative to closed-source tools like FMRTE (editing) and FM
 
 ## Requirements
 - Windows 10/11 and FM27. The tested target is Xbox / PC Game Pass builds 0.9.2562.0, 0.9.2667.0 and 0.9.2701.0.
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), only if you build it yourself
 - Administrator rights, which are needed to read and write another process's memory. The app asks for them itself.
 
 ## Run it
-Prebuilt zips will appear under Releases once a version is tagged. To build it yourself:
+Download the zip from [Releases](https://github.com/undrscores/backroom/releases/latest), unzip it and run `Backroom.exe` (no .NET needed). To build it yourself:
 
 1. Start FM27 and load a save.
 2. Build and start the editor (a UAC prompt appears):
