@@ -145,3 +145,87 @@ public sealed class Columns : Panel
 
     private int Rows(int columns) => (InternalChildren.Count + columns - 1) / columns;
 }
+
+/// <summary>
+/// Lays children out in rows, starting a new one only when the next child does not fit. Children with a Grow share what is
+/// left of their row, starting from their MinWidth, so typing in them never moves anything. A child's left margin is its gap
+/// to the one before, so it does not count at the start of a row.
+/// </summary>
+public sealed class Flow : Panel
+{
+    public static readonly DependencyProperty GrowProperty =
+        DependencyProperty.RegisterAttached("Grow", typeof(double), typeof(Flow), new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
+
+    public static double GetGrow(DependencyObject o) => (double)o.GetValue(GrowProperty);
+    public static void SetGrow(DependencyObject o, double value) => o.SetValue(GrowProperty, value);
+
+    /// <summary>Space between rows.</summary>
+    public double RowGap { get; set; } = 8;
+
+    private readonly record struct Cell(FrameworkElement Child, double X, double Width);
+
+    private List<List<Cell>> Rows(double available)
+    {
+        var rows = new List<List<Cell>>();
+        var row = new List<Cell>();
+        double x = 0;
+
+        void Finish()
+        {
+            if (row.Count == 0) return;
+            double spare = Math.Max(0, available - x), share = row.Sum(c => GetGrow(c.Child)), shift = 0;
+            if (!double.IsInfinity(spare))
+                for (int i = 0; i < row.Count; i++)
+                {
+                    // Whole pixels, or the thick borders would not line up.
+                    double grow = GetGrow(row[i].Child), extra = grow > 0 ? Math.Round(spare * grow / share) : 0;
+                    spare -= extra;
+                    share -= grow;
+                    row[i] = row[i] with { X = row[i].X + shift, Width = row[i].Width + extra };
+                    shift += extra;
+                }
+            rows.Add(row);
+            row = [];
+            x = 0;
+        }
+
+        foreach (var child in InternalChildren.OfType<FrameworkElement>().Where(c => c.Visibility != Visibility.Collapsed))
+        {
+            double width = GetGrow(child) > 0 ? child.MinWidth + child.Margin.Left + child.Margin.Right : Math.Ceiling(child.DesiredSize.Width);
+            if (row.Count > 0 && x + width > available + 0.5) Finish();
+            if (row.Count == 0) x = -child.Margin.Left;
+            row.Add(new Cell(child, x, width));
+            x += width;
+        }
+        Finish();
+        return rows;
+    }
+
+    protected override Size MeasureOverride(Size available)
+    {
+        foreach (var child in InternalChildren.OfType<FrameworkElement>().Where(c => GetGrow(c) == 0))
+            child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+
+        var rows = Rows(available.Width);
+        foreach (var cell in rows.SelectMany(r => r).Where(c => GetGrow(c.Child) > 0))
+            cell.Child.Measure(new Size(cell.Width, double.PositiveInfinity));
+
+        double height = rows.Sum(RowHeight) + RowGap * Math.Max(0, rows.Count - 1);
+        double width = rows.Count == 0 ? 0 : rows.Max(r => r[^1].X + r[^1].Width);
+        return new Size(double.IsInfinity(available.Width) ? width : Math.Min(width, available.Width), height);
+    }
+
+    protected override Size ArrangeOverride(Size final)
+    {
+        double y = 0;
+        foreach (var row in Rows(final.Width))
+        {
+            double height = RowHeight(row);
+            foreach (var cell in row) cell.Child.Arrange(new Rect(cell.X, y, cell.Width, height));
+            y += height + RowGap;
+        }
+        return final;
+    }
+
+    private static double RowHeight(List<Cell> row) => row.Max(c => c.Child.DesiredSize.Height);
+}

@@ -506,128 +506,136 @@
 
             <!-- ============ Lists ============ -->
                 <DockPanel>
-                    <!-- Filters -->
-                    <Grid DockPanel.Dock="Top" Margin="10,10,10,4">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="4" Width="118" Margin="0"
-                                    Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
+                    <!-- Filters: one flow, so each row is filled before the next one starts -->
+                    <app:Flow DockPanel.Dock="Top" Margin="10,8,10,0">
+                        <StackPanel MinWidth="110" app:Flow.Grow="2">
+                            <TextBlock Style="{StaticResource Label}" Text="{Binding SearchLabel}"/>
+                            <TextBox AutomationProperties.Name="Search" x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" ToolTip="Ctrl+F jumps here, Esc clears every filter"/>
+                        </StackPanel>
+                        <StackPanel Width="126" Margin="-3,0,0,0" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
+                            <TextBlock Style="{StaticResource Label}" Text="Position (15+)"/>
+                            <ComboBox AutomationProperties.Name="Position filter" ItemsSource="{Binding PositionOptions}" SelectedItem="{Binding Position}"/>
+                        </StackPanel>
+                        <StackPanel Width="60" Margin="-3,0,0,0" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
+                            <TextBlock Style="{StaticResource Label}" Text="Min age"/>
+                            <TextBox AutomationProperties.Name="Minimum age" Text="{Binding MinAge, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                        </StackPanel>
+                        <StackPanel Width="60" Margin="-3,0,0,0" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
+                            <TextBlock Style="{StaticResource Label}" Text="Max age"/>
+                            <TextBox AutomationProperties.Name="Maximum age" Text="{Binding MaxAge, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                        </StackPanel>
+                        <StackPanel Width="60" Margin="-3,0,0,0" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
+                            <TextBlock Style="{StaticResource Label}" Text="Min CA"/>
+                            <TextBox AutomationProperties.Name="Minimum current ability" Text="{Binding MinCa, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                        </StackPanel>
+                        <StackPanel Width="60" Margin="-3,0,0,0" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
+                            <TextBlock Style="{StaticResource Label}" Text="Min PA"/>
+                            <TextBox AutomationProperties.Name="Minimum potential ability" Text="{Binding MinPa, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                        </StackPanel>
+                        <StackPanel Width="76" Margin="-3,0,0,0" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}" ToolTip="Only players whose contract ends in this year or earlier, e.g. 2027">
+                            <TextBlock Style="{StaticResource Label}" Text="Expires by"/>
+                            <TextBox AutomationProperties.Name="Contract expires by year" Text="{Binding ExpiresBy, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                        </StackPanel>
+                        <StackPanel Width="118" Margin="-3,0,0,0" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
                             <TextBlock Style="{StaticResource Label}" Text="Gender"/>
                             <ComboBox AutomationProperties.Name="Gender filter" ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding Gender}"
                                       ToolTip="Men's and women's football share one database. Pick Women to hide the men."/>
                         </StackPanel>
-                        <StackPanel Margin="0,0,-3,0">
-                            <TextBlock Style="{StaticResource Label}" Text="{Binding SearchLabel}"/>
-                            <TextBox AutomationProperties.Name="Search" x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" ToolTip="Ctrl+F jumps here, Esc clears every filter"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Width="126" Margin="0,0,-3,0"
-                                    Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
-                            <TextBlock Style="{StaticResource Label}" Text="Position (15+)"/>
-                            <ComboBox AutomationProperties.Name="Position filter" ItemsSource="{Binding PositionOptions}" SelectedItem="{Binding Position}"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
-                            <StackPanel Width="60" Margin="0,0,-3,0">
-                                <TextBlock Style="{StaticResource Label}" Text="Min age"/>
-                                <TextBox AutomationProperties.Name="Minimum age" Text="{Binding MinAge, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
-                            </StackPanel>
-                            <StackPanel Width="60" Margin="0,0,-3,0">
-                                <TextBlock Style="{StaticResource Label}" Text="Max age"/>
-                                <TextBox AutomationProperties.Name="Maximum age" Text="{Binding MaxAge, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
-                            </StackPanel>
-                        </StackPanel>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal"
-                                    Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
-                            <StackPanel Width="60" Margin="0,0,-3,0">
-                                <TextBlock Style="{StaticResource Label}" Text="Min CA"/>
-                                <TextBox AutomationProperties.Name="Minimum current ability" Text="{Binding MinCa, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
-                            </StackPanel>
-                            <StackPanel Width="60" Margin="0,0,-3,0">
-                                <TextBlock Style="{StaticResource Label}" Text="Min PA"/>
-                                <TextBox AutomationProperties.Name="Minimum potential ability" Text="{Binding MinPa, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
-                            </StackPanel>
-                            <StackPanel Width="76" Margin="0,0,-3,0" ToolTip="Only players whose contract ends in this year or earlier, e.g. 2027">
-                                <TextBlock Style="{StaticResource Label}" Text="Expires by"/>
-                                <TextBox AutomationProperties.Name="Contract expires by year" Text="{Binding ExpiresBy, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Grid>
-                    <!-- Role search (players only) -->
-                    <Grid DockPanel.Dock="Top" Margin="10,4,10,4" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="92"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Margin="0,0,-3,0" ToolTip="Estimated from the role's key and preferable attributes (key count 3x). Choose a role to rank everyone for it.">
-                            <TextBlock Style="{StaticResource Label}" Text="Role (rated 0–100)"/>
-                            <ComboBox AutomationProperties.Name="Role" ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedRole}"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="0,0,14,0">
-                            <TextBlock Style="{StaticResource Label}" Text="Min role %"/>
-                            <TextBox AutomationProperties.Name="Minimum role rating" Text="{Binding MinRole, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
-                        </StackPanel>
-                        <CheckBox Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,6" Content="Needs the position (12+)"
-                                  IsChecked="{Binding RequireFit}"
-                                  ToolTip="With a role chosen, only list players who can play that role's position (rated 12 or more)"/>
-                    </Grid>
 
-                    <!-- My club and shortlist (players and staff) -->
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,6,10,4"
-                                Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
-                        <TextBlock Text="My club" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <ComboBox Width="240" AutomationProperties.Name="My club" ItemsSource="{Binding ClubNames}" SelectedItem="{Binding SelectedMyClub}"
-                                  ToolTip="The club you manage. Open the list and start typing to jump to it.">
-                            <ComboBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ComboBox.ItemsPanel>
-                        </ComboBox>
-                        <CheckBox Content="Only my club" IsChecked="{Binding OnlyMyClub}" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                        <CheckBox Content="Shortlist only" IsChecked="{Binding ShortlistOnly}" Margin="16,0,0,0" VerticalAlignment="Center"/>
-                    </StackPanel>
+                        <!-- Role search (players only) -->
+                        <Grid MinWidth="320" app:Flow.Grow="2" Margin="12,0,0,0" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel ToolTip="Estimated from the role's key and preferable attributes (key count 3x). Choose a role to rank everyone for it.">
+                                <TextBlock Style="{StaticResource Label}" Text="Role (rated 0–100)"/>
+                                <ComboBox AutomationProperties.Name="Role" ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedRole}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Width="76" Margin="-3,0,0,0">
+                                <TextBlock Style="{StaticResource Label}" Text="Min role %"/>
+                                <TextBox AutomationProperties.Name="Minimum role rating" Text="{Binding MinRole, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                            </StackPanel>
+                            <CheckBox Grid.Column="2" Height="34" VerticalAlignment="Bottom" Margin="10,0,0,0" IsChecked="{Binding RequireFit}" AutomationProperties.Name="Needs the position (12+)"
+                                      ToolTip="With a role chosen, only list players who can play that role's position (rated 12 or more)">
+                                <TextBlock Text="Needs the&#x0a;position (12+)" FontSize="9pt" LineHeight="15" LineStackingStrategy="BlockLineHeight"/>
+                            </CheckBox>
+                        </Grid>
+
+                        <!-- My club and shortlist (players and staff) -->
+                        <StackPanel MinWidth="150" app:Flow.Grow="1" Margin="12,0,0,0" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
+                            <TextBlock Style="{StaticResource Label}" Text="My club"/>
+                            <ComboBox AutomationProperties.Name="My club" ItemsSource="{Binding ClubNames}" SelectedItem="{Binding SelectedMyClub}"
+                                      ToolTip="The club you manage. Open the list and start typing to jump to it.">
+                                <ComboBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ComboBox.ItemsPanel>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Bottom" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
+                            <CheckBox Content="Only my club" FontSize="9pt" IsChecked="{Binding OnlyMyClub}" Margin="0,0,0,4"/>
+                            <CheckBox Content="Shortlist only" FontSize="9pt" IsChecked="{Binding ShortlistOnly}"/>
+                        </StackPanel>
+                    </app:Flow>
 
                     <!-- Attribute filters -->
-                    <StackPanel DockPanel.Dock="Top" Margin="10,0,10,4" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
-                        <StackPanel Visibility="{Binding ShowAttributeFilters, Converter={StaticResource Visible}}">
-                            <ItemsControl ItemsSource="{Binding AttributeFilterRows}">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" Margin="0,4,12,4">
-                                            <ComboBox Width="160" SelectedItem="{Binding Attribute}"
-                                                      ItemsSource="{Binding DataContext.AttributeLabels, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                                            <TextBlock Text="≥" Margin="6,0" VerticalAlignment="Center"/>
-                                            <TextBox Width="44" Text="{Binding Minimum, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
-                                            <Button Content="×" Padding="7,0" MinHeight="34" Margin="-3,0,0,0" AutomationProperties.Name="Remove this filter" CommandParameter="{Binding}"
-                                                    Command="{Binding DataContext.RemoveAttributeFilterCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Button HorizontalAlignment="Left" Style="{StaticResource SmallButton}" Content="Add another" Command="{Binding AddAttributeFilterCommand}"/>
-                        </StackPanel>
-                    </StackPanel>
+                    <Decorator DockPanel.Dock="Top" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
+                    <DockPanel Margin="10,4,10,0" Visibility="{Binding ShowAttributeFilters, Converter={StaticResource Visible}}">
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Style="{StaticResource SmallButton}" Content="Add another" Margin="0,0,0,5" Command="{Binding AddAttributeFilterCommand}"/>
+                        <ItemsControl ItemsSource="{Binding AttributeFilterRows}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4,12,4">
+                                        <ComboBox Width="140" SelectedItem="{Binding Attribute}"
+                                                  ItemsSource="{Binding DataContext.AttributeLabels, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        <TextBlock Text="≥" Margin="6,0" VerticalAlignment="Center"/>
+                                        <TextBox Width="40" Text="{Binding Minimum, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
+                                        <Button Content="×" Padding="7,0" MinHeight="34" Margin="-3,0,0,0" AutomationProperties.Name="Remove this filter" CommandParameter="{Binding}"
+                                                Command="{Binding DataContext.RemoveAttributeFilterCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                    </Decorator>
 
-                    <WrapPanel DockPanel.Dock="Top" Margin="10,6,13,13">
-                        <Button Style="{StaticResource SmallYellowButton}" Content="Wonderkids" Command="{Binding WonderkidsCommand}" ToolTip="Players aged 19 or under with potential ability 150+"
-                                Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
-                        <Button Style="{StaticResource SmallPinkButton}" Content="Squad actions…" Command="{Binding ToggleSquadActionsCommand}"
-                                ToolTip="Apply a confirmed quick action to 2+ selected players, or to the filtered list"
-                                Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="{Binding AttributeButtonLabel}" Command="{Binding ToggleAttributeFiltersCommand}"
-                                ToolTip="Only show players with at least these attribute values" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Clear filters" Command="{Binding ClearFiltersCommand}" ToolTip="Clear every filter, the search box and the shortlist and my-club toggles (Esc)."/>
-                        <ComboBox Width="160" MinHeight="32" Margin="13,0,-3,-3" IsEditable="True" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}"
-                                  Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search preset" ToolTip="Type a name and click Save preset, or pick one to apply its search filters and sort for its list"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Save preset" Command="{Binding SavePresetCommand}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Delete" Command="{Binding DeletePresetCommand}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Shortlist ▾" Click="ShowShortlistMenu" Margin="13,0,-3,-3"
-                                ToolTip="Shortlist everyone shown, clear it, export or import" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Tools ▾" Click="ShowToolsMenu"
-                                ToolTip="Columns, squad overview, mass edit and CSV export"/>
-                    </WrapPanel>
+                    <!-- Buttons in three groups; a group that does not fit moves down whole -->
+                    <app:Flow DockPanel.Dock="Top" Margin="10,8,10,13" RowGap="9">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource SmallYellowButton}" Content="Wonderkids" Command="{Binding WonderkidsCommand}" ToolTip="Players aged 19 or under with potential ability 150+"
+                                    Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
+                            <Button Style="{StaticResource SmallPinkButton}" Content="Squad actions…" Command="{Binding ToggleSquadActionsCommand}"
+                                    ToolTip="Apply a confirmed quick action to 2+ selected players, or to the filtered list"
+                                    Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
+                            <Button Style="{StaticResource SmallButton}" Content="{Binding AttributeButtonLabel}" Command="{Binding ToggleAttributeFiltersCommand}"
+                                    ToolTip="Only show players with at least these attribute values" Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
+                            <Button Style="{StaticResource SmallButton}" Content="Clear filters" Command="{Binding ClearFiltersCommand}" ToolTip="Clear every filter, the search box and the shortlist and my-club toggles (Esc)."/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="13,0,0,0">
+                            <Grid Margin="0,0,0,-3">
+                                <ComboBox Width="130" MinHeight="32" Margin="0,0,-3,0" IsEditable="True" ItemsSource="{Binding PresetNames}" SelectedItem="{Binding SelectedPreset}"
+                                          Text="{Binding PresetName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search preset" ToolTip="Type a name and click Save, or pick one to apply its search filters and sort for its list"/>
+                                <TextBlock Text="Preset name" FontSize="9pt" Foreground="{DynamicResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PresetName}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <Button Style="{StaticResource SmallButton}" Content="Save" AutomationProperties.Name="Save preset" ToolTip="Save this search, its filters and its sort under the name in the box" Command="{Binding SavePresetCommand}"/>
+                            <Button Style="{StaticResource SmallButton}" Content="Delete" AutomationProperties.Name="Delete preset" ToolTip="Delete the preset named in the box" Command="{Binding DeletePresetCommand}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="13,0,0,0">
+                            <Button Style="{StaticResource SmallButton}" Content="Shortlist ▾" Click="ShowShortlistMenu"
+                                    ToolTip="Shortlist everyone shown, clear it, export or import" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}"/>
+                            <Button Style="{StaticResource SmallButton}" Content="Tools ▾" Click="ShowToolsMenu"
+                                    ToolTip="Columns, squad overview, mass edit and CSV export"/>
+                        </StackPanel>
+                    </app:Flow>
 
                     <ContentControl DockPanel.Dock="Top" Content="{Binding MassEdit}"
                                     Visibility="{Binding ShowMassEdit, Converter={StaticResource Visible}}"/>
