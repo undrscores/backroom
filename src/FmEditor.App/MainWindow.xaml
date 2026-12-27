@@ -249,7 +249,7 @@
                             <TextBox Width="110" AutomationProperties.Name="New clause value" Text="{Binding NewClauseValue, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"/>
                         </StackPanel>
                         <StackPanel Margin="4,0,8,6">
-                            <TextBlock Style="{StaticResource Label}" Text="Takes the place of"/>
+                            <TextBlock Style="{StaticResource Label}" Text="{Binding SlotLabel}"/>
                             <ComboBox Width="220" AutomationProperties.Name="Slot for the new clause" ItemsSource="{Binding SlotChoices}" SelectedItem="{Binding SelectedSlot}"
                                       ToolTip="The game fixes how many clauses a contract can hold. Without a free slot, choose one to give up."/>
                         </StackPanel>
@@ -405,7 +405,7 @@
                     </StackPanel>
                 </DockPanel>
                 <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="9pt" Margin="0,0,0,12"
-                               Text="Staff attributes use FM's 1–20 scale (FM shows them as words, e.g. 12–14 = Good, 19–20 = Outstanding). The Unmapped tab holds bytes FM doesn't show."/>
+                               Text="Staff attributes use FM's 1–20 scale (FM shows them as words, e.g. 12–14 = Good, 19–20 = Outstanding). The Unmapped tab holds values nobody has identified yet; best left alone."/>
                 <Expander DockPanel.Dock="Top" Header="Contract" app:Section.Fill="{DynamicResource Pink}" app:Section.Kind="1" IsExpanded="{Binding DataContext.ContractOpen, RelativeSource={RelativeSource AncestorType=Window}}">
                     <Expander.Style>
                         <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
@@ -464,7 +464,7 @@
                     <Button Content="Changes…" Click="ShowChanges" ToolTip="Everything edited since you attached, with one-click revert"/>
                     <Button Content="Settings" Style="{StaticResource YellowButton}" Command="{Binding ToggleSettingsCommand}"
                             ToolTip="Theme, currency, in-game date, zoom and options"/>
-                    <Button Content="Attach to FM27" Style="{StaticResource AccentButton}" Command="{Binding AttachCommand}"/>
+                    <Button Content="{Binding AttachLabel}" ToolTip="Connects by itself when a save is loaded; click if the lists look out of date" Style="{StaticResource AccentButton}" Command="{Binding AttachCommand}"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,20,0" Visibility="{Binding HasFrozen, Converter={StaticResource Visible}}">
                     <TextBlock Text="{Binding FrozenText}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -634,6 +634,8 @@
 
                     <Border BorderBrush="{DynamicResource Text}" BorderThickness="0,3,0,0">
                     <Grid>
+                        <TextBlock Text="{Binding ListHint}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Panel.ZIndex="1" IsHitTestVisible="False"/>
                         <DataGrid AutomationProperties.Name="Players" x:Name="PlayerList" SelectionMode="Extended" Style="{StaticResource List}" ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
                                   Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}">
                             <DataGrid.Columns>
@@ -645,7 +647,7 @@
                                 <DataGridTextColumn Header="Pos" Binding="{Binding Positions}" Width="*" ElementStyle="{StaticResource TextCell}"/>
                                 <DataGridTextColumn Header="CA" Binding="{Binding CA}" Width="46"/>
                                 <DataGridTextColumn Header="PA" Binding="{Binding PA}" Width="46"/>
-                                <DataGridTextColumn Header="Wage/wk" Binding="{Binding Wage}" Width="78"/>
+                                <DataGridTextColumn Header="Wage/wk" Binding="{Binding WageText}" SortMemberPath="Wage" Width="84" ElementStyle="{StaticResource TextCell}"/>
                                 <DataGridTextColumn Header="Expires" Binding="{Binding Expires}" Width="72"/>
                                 <DataGridTextColumn Header="Role" Binding="{Binding RoleName}" Width="1.5*" ElementStyle="{StaticResource TextCell}"/>
                                 <DataGridTextColumn Header="%" Binding="{Binding RoleScore, StringFormat=N0}" Width="46"/>
@@ -670,7 +672,7 @@
                                 <DataGridTextColumn Header="Nation" Binding="{Binding Nation}" Width="*" ElementStyle="{StaticResource TextCell}"/>
                                 <DataGridTextColumn Header="" Binding="{Binding Currency}" Width="34"/>
                                 <DataGridTextColumn Header="Balance" Binding="{Binding Balance, StringFormat=N0}" Width="1.3*"/>
-                                <DataGridTextColumn Header="Rep" Binding="{Binding Reputation}" Width="60"/>
+                                <DataGridTextColumn Header="Rep" Binding="{Binding Reputation, StringFormat=N0}" Width="60"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
@@ -689,7 +691,7 @@
             <!-- ============ Editor ============ -->
             <Border Grid.Column="2" Background="{DynamicResource Panel}">
                 <Grid>
-                    <TextBlock Text="Select someone to edit." Foreground="{DynamicResource Muted}"
+                    <TextBlock Text="{Binding EditorHint}" Foreground="{DynamicResource Muted}"
                                HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">

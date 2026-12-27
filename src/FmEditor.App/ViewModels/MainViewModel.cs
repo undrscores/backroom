@@ -22,6 +22,14 @@ public sealed record PlayerRow(PlayerSummary Summary, int? Age)
     public int PA => Summary.PotentialAbility;
     /// <summary>Weekly wage in the chosen currency (pounds if none), so leagues sort and compare.</summary>
     public int Wage => (int)Math.Round(Summary.WageBase * (CurrencyInfo.Preferred?.Rate ?? 1));
+    public string WageText
+    {
+        get
+        {
+            string symbol = (CurrencyInfo.Preferred ?? CurrencyInfo.Base).Symbol;
+            return Wage == 0 ? "" : $"{symbol}{(symbol.Length > 1 ? " " : "")}{Wage:N0}";
+        }
+    }
     public string Expires => Summary.ContractExpiry?.ToString("MM/yyyy") ?? "";
 
     /// <summary>The role this player suits best (among positions they can play) and its 0–100 rating. Computed once.</summary>
@@ -78,7 +86,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private List<ClubRow> _allClubs = [];
     private readonly OriginalStore _originals = new();
 
-    [ObservableProperty] private string _status = "Start FM27, load a save, then click Attach.";
+    [ObservableProperty] private string _status = "Not connected to FM27 yet.";
     [ObservableProperty] private bool _isBusy;
 
     [ObservableProperty] private ViewMode _mode = ViewMode.Players;
@@ -136,14 +144,52 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>How many are shown, for the block at the top right.</summary>
     public string ListCount => (Mode switch { ViewMode.Staff => Staff.Count, ViewMode.Clubs => Clubs.Count, _ => Players.Count }).ToString("N0");
-    public string ListNoun => Mode switch { ViewMode.Staff => "staff", ViewMode.Clubs => "clubs", _ => "players" };
+    public string ListNoun => Mode switch { ViewMode.Staff => "staff", ViewMode.Clubs => Clubs.Count == 1 ? "club" : "clubs", _ => Players.Count == 1 ? "player" : "players" };
 
-    public string ListCountText => Mode switch
+    public string ListCountText
     {
-        ViewMode.Staff => $"{Staff.Count:N0} staff · click a column header to sort",
-        ViewMode.Clubs => $"{Clubs.Count:N0} clubs · click a column header to sort",
-        _ => $"{Players.Count:N0} players · click a column header to sort",
+        get
+        {
+            var (shown, all) = Counts;
+            if (all == 0) return "";
+            return $"{(shown == all ? "" : $"{shown:N0} of ")}{all:N0} {(Mode == ViewMode.Clubs ? "clubs" : Mode == ViewMode.Staff ? "staff" : "players")} · click a column header to sort";
+        }
+    }
+
+    private (int Shown, int All) Counts => Mode switch
+    {
+        ViewMode.Staff => (Staff.Count, _allStaff.Count),
+        ViewMode.Clubs => (Clubs.Count, _allClubs.Count),
+        _ => (Players.Count, _allPlayers.Count),
     };
+
+    /// <summary>What to do when the list is empty; blank when it isn't.</summary>
+    public string ListHint => Counts switch
+    {
+        ({ } shown, _) when shown > 0 => "",
+        _ when _session is null => AutoAttach ? "Start FM27 and load a save. Backroom connects by itself." : "Start FM27, load a save, then click Attach to FM27.",
+        (_, 0) => "Still loading…",
+        _ => $"No {(Mode == ViewMode.Clubs ? "clubs" : Mode == ViewMode.Staff ? "staff" : "players")} match. Press Esc to clear the search and filters.",
+    };
+
+    public string EditorHint => _session is null ? "" : Mode switch
+    {
+        ViewMode.Staff => "Select a staff member to edit.",
+        ViewMode.Clubs => "Select a club to edit.",
+        _ => "Select a player to edit.",
+    };
+
+    public string AttachLabel => _session is null ? "Attach to FM27" : "Attach again";
+
+    private void NotifyListState()
+    {
+        OnPropertyChanged(nameof(ListCountText));
+        OnPropertyChanged(nameof(ListCount));
+        OnPropertyChanged(nameof(ListNoun));
+        OnPropertyChanged(nameof(ListHint));
+        OnPropertyChanged(nameof(EditorHint));
+        OnPropertyChanged(nameof(AttachLabel));
+    }
 
     /// <summary>The save's date, estimated at attach and editable; ages are worked out against it.</summary>
     private DateOnly _gameDate = DateOnly.FromDateTime(DateTime.Today);
@@ -227,7 +273,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             LoadClubNames();
             MarkShortlisted();
             ApplyFilter();
-            Status = $"Attached to FM27 (layout {layout.Build}). {players.Count:N0} players loaded in {sw.Elapsed.TotalSeconds:N1}s. Loading staff...";
+            Status = $"Attached to FM27{(session.GameBuild is { } build ? " " + build : "")}. {players.Count:N0} players loaded in {sw.Elapsed.TotalSeconds:N1}s. Loading staff...";
 
             // Staff load in the background so the player list is usable straight away.
             var clubsTask = Task.Run(() => ClubIndex.Build(session.Process, layout, scan.Clubs, session.VtableOf(layout.ClubFinance.ClassName!) ?? 0)
@@ -248,7 +294,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _allClubs = clubs;
             CreateMassEditors();
             ApplyFilter();
-            Status = $"Attached to FM27{(readOnly ? " read-only" : "")} (layout {layout.Build}). {players.Count:N0} players, {staff.Count:N0} staff and {clubs.Count:N0} clubs loaded in {sw.Elapsed.TotalSeconds:N1}s.{(refrozen > 0 ? $" {refrozen} frozen values put back." : "")}";
+            Status = $"Attached to FM27{(readOnly ? " read-only" : "")}{(session.GameBuild is { } version ? " " + version : "")}. {players.Count:N0} players, {staff.Count:N0} staff and {clubs.Count:N0} clubs loaded in {sw.Elapsed.TotalSeconds:N1}s.{(refrozen > 0 ? $" {refrozen} frozen values put back." : "")}";
         }
         catch (Exception ex)
         {
@@ -312,9 +358,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CanShortlist));
         OnPropertyChanged(nameof(ShortlistLabel));
         OnPropertyChanged(nameof(SearchLabel));
-        OnPropertyChanged(nameof(ListCountText));
-        OnPropertyChanged(nameof(ListCount));
-        OnPropertyChanged(nameof(ListNoun));
+        NotifyListState();
         OnPropertyChanged(nameof(MassEdit));
         MassEdit?.Refresh();
     }
@@ -543,9 +587,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         MassEdit?.Refresh();
         if (Mode == ViewMode.Players) RefreshSquadActions();
 
-        OnPropertyChanged(nameof(ListCountText));
-        OnPropertyChanged(nameof(ListCount));
-        OnPropertyChanged(nameof(ListNoun));
+        NotifyListState();
     }
 
     private void Detach()
@@ -567,6 +609,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Clubs = [];
         _massPlayers = _massStaff = _massClubs = null;
         OnPropertyChanged(nameof(MassEdit));
+        NotifyListState();
     }
 
     public void Dispose() => Detach();

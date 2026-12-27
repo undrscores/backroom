@@ -26,7 +26,7 @@ public sealed partial class MassEditViewModel : ObservableObject
     private readonly Func<string>? _scope;
     private bool _armed;
 
-    public string Title => $"Mass edit: {_scope?.Invoke() ?? $"every one of the {_editor.Noun} in the list"}";
+    public string Title => $"Mass edit: {_scope?.Invoke() ?? $"all {_editor.Noun} in the list"}";
     public IReadOnlyList<string> FieldNames { get; }
     public IReadOnlyList<string> OperationNames { get; } = Operations.Select(o => o.Label).ToList();
 

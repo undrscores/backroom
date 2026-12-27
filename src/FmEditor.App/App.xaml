@@ -52,7 +52,7 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
             <Setter Property="FontSize" Value="8.5pt"/>
-            <Setter Property="Margin" Value="0,0,0,3"/>
+            <Setter Property="Margin" Value="0,0,6,3"/>
         </Style>
 
         <Style TargetType="ToolTip">
@@ -551,6 +551,9 @@
             </Setter>
         </Style>
         <Style x:Key="TextCell" TargetType="TextBlock">
+            <!-- The full text, only when it doesn't fit (see App.xaml.cs). -->
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            <EventSetter Event="ToolTipOpening" Handler="OnlyWhenCutOff"/>
             <Setter Property="Margin" Value="2,0"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         </Style>

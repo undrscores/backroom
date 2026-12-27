@@ -50,8 +50,8 @@ public sealed partial class MainViewModel
     // Two or more highlighted rows narrow a mass edit to just those; otherwise it covers the filtered list.
     private IReadOnlyList<PlayerRow> TargetPlayers => _selectedPlayers.Count > 1 ? _selectedPlayers : Players;
     private IReadOnlyList<StaffRow> TargetStaff => _selectedStaffRows.Count > 1 ? _selectedStaffRows : Staff;
-    private string PlayerScope => _selectedPlayers.Count > 1 ? $"the {_selectedPlayers.Count:N0} selected players" : "every one of the players in the list";
-    private string StaffScope => _selectedStaffRows.Count > 1 ? $"the {_selectedStaffRows.Count:N0} selected staff" : "every one of the staff in the list";
+    private string PlayerScope => _selectedPlayers.Count > 1 ? $"the {_selectedPlayers.Count:N0} selected players" : "all players in the list";
+    private string StaffScope => _selectedStaffRows.Count > 1 ? $"the {_selectedStaffRows.Count:N0} selected staff" : "all staff in the list";
 
     public IReadOnlyList<SquadActionOption> SquadActionOptions => SquadActions.Options;
     [ObservableProperty] private SquadActionOption _selectedSquadAction = SquadActions.Options[0];
@@ -217,7 +217,7 @@ public sealed partial class MainViewModel
             }
             catch (Exception) { failed++; }
         }
-        Status = $"Pasted {copy.Name}'s {(parts == CopyParts.All ? "attributes, positions and personality" : parts.ToString().ToLowerInvariant())} onto {done:N0} player(s)."
+        Status = $"Pasted {copy.Name}'s {(parts == CopyParts.All ? "attributes, positions and personality" : parts.ToString().ToLowerInvariant())} onto {Plural.Of(done, "player")}."
                  + (failed > 0 ? $" {failed:N0} failed." : "");
         OnModeChanged(Mode);
     }
@@ -248,7 +248,7 @@ public sealed partial class MainViewModel
         {
             var (restored, failed) = _session.Journal.Undo();
             Status = restored + failed == 0 ? "Nothing to undo."
-                : $"Undid the last edit ({restored:N0} value(s))." + (failed > 0 ? $" {failed:N0} could not be restored." : "");
+                : $"Undid the last edit ({Plural.Of(restored, "value")})." + (failed > 0 ? $" {failed:N0} could not be restored." : "");
             OnModeChanged(Mode);
         }
         catch (Exception ex)
@@ -264,7 +264,7 @@ public sealed partial class MainViewModel
         {
             var (restored, failed) = _session.Journal.Redo();
             Status = restored + failed == 0 ? "Nothing to redo."
-                : $"Redid the edit ({restored:N0} value(s))." + (failed > 0 ? $" {failed:N0} could not be restored." : "");
+                : $"Redid the edit ({Plural.Of(restored, "value")})." + (failed > 0 ? $" {failed:N0} could not be restored." : "");
             OnModeChanged(Mode);
         }
         catch (Exception ex)

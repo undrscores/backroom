@@ -246,14 +246,18 @@ public sealed partial class MainViewModel
             try { _originals.Revert(change.Address); done++; }
             catch (Exception) { failed++; }
         }
-        Status = $"Reverted {done:N0} item(s)." + (failed > 0 ? $" {failed:N0} could not be restored." : "");
+        Status = $"Reverted {Plural.Of(done, "item")}." + (failed > 0 ? $" {failed:N0} could not be restored." : "");
         OnModeChanged(Mode);
     }
 
     // ---- Auto-attach -----------------------------------------------------------------------------
 
     [ObservableProperty] private bool _autoAttach = true;
-    partial void OnAutoAttachChanged(bool value) => SaveSettings();
+    partial void OnAutoAttachChanged(bool value)
+    {
+        SaveSettings();
+        NotifyListState();
+    }
 
     /// <summary>Turns on the extra contract editing (bonuses, wage rise, relegation drop).</summary>
     [ObservableProperty] private bool _experimental;

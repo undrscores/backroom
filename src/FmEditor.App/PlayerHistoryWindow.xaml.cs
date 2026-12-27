@@ -68,7 +68,7 @@ public partial class PlayerHistoryWindow : Window
 
         HistoryGrid.ItemsSource = points;
         ((DataGridTextColumn)HistoryGrid.Columns[1]).Header = metric?.Label ?? "Value";
-        HistoryCount.Text = $"{points.Count:N0} snapshot(s) · local to this PC";
+        HistoryCount.Text = $"{Plural.Of(points.Count, "snapshot")} · kept on this PC only";
         EmptyMessage.Visibility = points.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ChartCanvas.Children.Clear();
         if (points.Count == 0 || ChartCanvas.ActualWidth < 100 || ChartCanvas.ActualHeight < 80) return;

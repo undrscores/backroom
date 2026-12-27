@@ -66,7 +66,7 @@ public sealed record ContractAddon(int Index, AddonType Type, int Amount, int Pa
         AddonType.SeasonalLandmarkGoalBonus => $"Landmark goal bonus (after {Param} league goals)",
         AddonType.WageAfterLeagueGames => $"Wage after {Param} league games (per week)",
         (AddonType)LeavingMarker => "Leaving / exploring options at end of contract",
-        _ => $"Other clause (type 0x{(ushort)Type:X2})",
+        _ => $"Unidentified clause (0x{(ushort)Type:X2})",
     };
 
     /// <summary>The most the stored (base currency) amount may be set to: release clauses run to many millions.</summary>

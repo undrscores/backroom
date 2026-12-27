@@ -82,13 +82,16 @@ public partial class MainWindow : Window
         _model.SaveSettings();
     }
 
+    private static readonly HashSet<string> HighestFirst = ["Mark.Star", "CA", "PA", "Wage", "RoleScore", "Balance", "Reputation"];
+
     /// <summary>The model sorts the lists (a DataGrid sort stalls on 56,000 rows); the grid only shows the arrow.</summary>
     private void KeepSorting(DataGrid grid, string list)
     {
         grid.Sorting += (_, e) =>
         {
             e.Handled = true;
-            bool descending = e.Column.SortDirection == ListSortDirection.Ascending;
+            // Nobody sorts wages to see the lowest: number columns start with the highest.
+            bool descending = e.Column.SortDirection is { } now ? now == ListSortDirection.Ascending : HighestFirst.Contains(e.Column.SortMemberPath);
             foreach (var c in grid.Columns) c.SortDirection = null;
             e.Column.SortDirection = descending ? ListSortDirection.Descending : ListSortDirection.Ascending;
             _model.SetSort(list, e.Column.SortMemberPath, descending);
@@ -97,7 +100,7 @@ public partial class MainWindow : Window
         void Apply()
         {
             foreach (var c in grid.Columns) c.SortDirection = null;
-            if (!_model.Settings.Sorting.TryGetValue(list, out var sort)) return;
+            var sort = _model.CurrentSort(list);
             var column = grid.Columns.FirstOrDefault(c => c.SortMemberPath == sort.Column);
             if (column is not null) column.SortDirection = sort.Descending ? ListSortDirection.Descending : ListSortDirection.Ascending;
         }

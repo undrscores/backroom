@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using FmEditor.Game;
 
@@ -13,6 +14,14 @@ public partial class App : Application
     {
         Themes.Use(UserSettings.Load(UserSettings.DefaultFolder).Theme);
         base.OnStartup(e);
+    }
+
+    private void OnlyWhenCutOff(object sender, ToolTipEventArgs e)
+    {
+        var cell = (TextBlock)sender;
+        var whole = new TextBlock { Text = cell.Text, FontFamily = cell.FontFamily, FontSize = cell.FontSize, FontWeight = cell.FontWeight };
+        whole.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        if (whole.DesiredSize.Width <= cell.ActualWidth + 1) e.Handled = true;
     }
 
     // Last line of defence: a failed read or write should show a message, not close the editor and lose its Revert data.

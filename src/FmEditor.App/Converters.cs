@@ -22,13 +22,16 @@ public sealed class BoolToVisibilityConverter : IValueConverter
 /// <summary>A number box that also takes 5,000,000 and 5M. Text it cannot read marks the box as wrong and changes nothing.</summary>
 public sealed class NumberTextConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object? parameter, CultureInfo culture) =>
-        System.Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
+    public object Convert(object value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        int or long => ((IFormattable)value).ToString("N0", CultureInfo.InvariantCulture),
+        _ => System.Convert.ToString(value, CultureInfo.InvariantCulture) ?? "",
+    };
 
     public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (!NumberText.TryParse(value as string, out long number)) return DependencyProperty.UnsetValue;
-        return targetType == typeof(int) ? (int)Math.Clamp(number, int.MinValue, int.MaxValue) : number;
+        return targetType == typeof(int) ? (object)(int)Math.Clamp(number, int.MinValue, int.MaxValue) : number;
     }
 }
 

@@ -32,7 +32,7 @@ public sealed partial class StaffEditorViewModel : ObservableObject
 
         FullName = summary.Name;
         Contract = ContractViewModel.TryCreate(_staff.Contract, status);
-        Numbers = _staff.Numbers.Select(n => new NumberFieldViewModel(n, status, "0-10000; which of current and home is which is unverified", freeze)).ToList();
+        Numbers = _staff.Numbers.Select(n => new NumberFieldViewModel(n, status, "0 to 10,000. Current and Home may be the wrong way round", freeze)).ToList();
         Details = string.Join("  ·  ", new[]
         {
             summary.Nation,

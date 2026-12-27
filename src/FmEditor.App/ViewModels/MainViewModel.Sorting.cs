@@ -22,7 +22,7 @@ public sealed partial class MainViewModel
     private static readonly Dictionary<string, Func<ClubRow, object?>> ClubKeys = new()
     {
         ["Name"] = r => r.Name, ["Nation"] = r => r.Nation, ["Currency"] = r => r.Currency,
-        ["Balance"] = r => r.Balance, ["Reputation"] = r => r.Reputation,
+        ["Balance"] = r => r.Summary.BaseBalance /* one currency, so €, £ and SR compare */, ["Reputation"] = r => r.Reputation,
     };
 
     private static bool HasSortColumn(ViewMode mode, string column) => mode switch
@@ -54,6 +54,14 @@ public sealed partial class MainViewModel
             ? rows.OrderByDescending(key, KeyComparer.Instance).ToList()
             : rows.OrderBy(key, KeyComparer.Instance).ToList();
     }
+
+    /// <summary>The order a list is in, for the arrow in its header: the one chosen, or the list's own.</summary>
+    public FmEditor.Game.SortChoice CurrentSort(string list) => Settings.Sorting.TryGetValue(list, out var chosen) ? chosen : list switch
+    {
+        "Staff" => new("Name", false),
+        "Clubs" => new("Balance", true),
+        _ => new(SelectedRole == BestRoleOption ? "CA" : "RoleScore", true),
+    };
 
     /// <summary>Called by the view when a column header is clicked.</summary>
     public void SetSort(string list, string column, bool descending)

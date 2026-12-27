@@ -41,6 +41,7 @@ public sealed partial class ContractViewModel : ObservableObject
     [ObservableProperty] private long _newClauseValue;
     public bool CanAddClause => ClauseChoices.Count > 0 && SlotChoices.Count > 0;
     public bool CannotAddClause => !CanAddClause;
+    public string SlotLabel => _contract.FreeAddonSlots > 0 ? "Goes in" : "No free slot, so it replaces";
 
     /// <summary>Bonuses and clauses (appearance fee, wage rise, relegation drop...); empty when the contract has none.</summary>
     public System.Collections.ObjectModel.ObservableCollection<AddonViewModel> Addons { get; } = [];
@@ -111,6 +112,7 @@ public sealed partial class ContractViewModel : ObservableObject
         SelectedSlot = slots.FirstOrDefault(s => s.Replace is null);
         OnPropertyChanged(nameof(CanAddClause));
         OnPropertyChanged(nameof(CannotAddClause));
+        OnPropertyChanged(nameof(SlotLabel));
     }
 
     [RelayCommand]

@@ -22,7 +22,7 @@ public partial class ChangesWindow : Window
             Count.Text = "Reading…";
             var changes = await _model.ReadChangesAsync();
             List.ItemsSource = changes;
-            Count.Text = changes.Count == 0 ? "Nothing has changed." : $"{changes.Count:N0} item(s) changed.";
+            Count.Text = changes.Count == 0 ? "Nothing has changed." : $"{Plural.Of(changes.Count, "item")} changed.";
             Empty.Text = "Edits you make after attaching are listed here, each with a one-click Revert.";
             Empty.Visibility = changes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -44,7 +44,7 @@ public partial class ChangesWindow : Window
     private void RevertAll(object sender, RoutedEventArgs e)
     {
         if (List.ItemsSource is not IReadOnlyList<ItemChange> { Count: > 0 } changes) return;
-        if (!MessageWindow.Ask($"Put back all {changes.Count:N0} changed item(s)?", "Revert all", noIsDefault: true)) return;
+        if (!MessageWindow.Ask($"Put back {Plural.Of(changes.Count, "changed item")}?", "Revert all", noIsDefault: true)) return;
         _model.Revert(changes);
         Reload();
     }

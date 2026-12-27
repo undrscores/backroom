@@ -61,12 +61,12 @@ public sealed partial class PlayerEditorViewModel : ObservableObject
         [
             new(_player.CurrentAbility, status, freeze: freeze),
             new(_player.PotentialAbility, status, freeze: freeze),
-            new(_player.CurrentReputation, status, "unverified label", freeze),
-            new(_player.HomeReputation, status, "unverified label", freeze),
+            new(_player.CurrentReputation, status, "Current and Home may be the wrong way round", freeze),
+            new(_player.HomeReputation, status, "Current and Home may be the wrong way round", freeze),
             new(_player.WorldReputation, status, freeze: freeze),
             new(_player.Height, status, freeze: freeze),
-            new(_player.Condition, status, "10000 is full", freeze),
-            new(_player.MatchSharpness, status, "10000 is full", freeze),
+            new(_player.Condition, status, "10,000 is full", freeze),
+            new(_player.MatchSharpness, status, "10,000 is full", freeze),
             new(_player.Happiness, status, "16 or more showed as Delighted", freeze),
         ];
 
@@ -138,12 +138,15 @@ public sealed partial class PlayerEditorViewModel : ObservableObject
         PersonalityTypes.All.Select(t => t.NewgenOnly ? t.Name + NewgenSuffix : t.Name).ToList();
 
     [ObservableProperty] private string _selectedPersonalityType = "Model Citizen";
+    private bool _personalityChosen; // the box starts on the player's own label, then stays where the user puts it
 
     private void UpdatePersonality()
     {
         try
         {
             var all = PersonalityDesigner.EstimateAll(_player);
+            if (!_personalityChosen && all.Count > 0) SelectedPersonalityType = all[0].NewgenOnly ? all[0].Name + NewgenSuffix : all[0].Name;
+            _personalityChosen = true;
             PersonalityEstimate = all.Count == 0
                 ? "no label matches"
                 : all.Count == 1 ? all[0].Name : $"{all[0].Name} (also fits: {string.Join(", ", all.Skip(1).Take(3).Select(t => t.Name))})";
