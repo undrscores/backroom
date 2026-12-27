@@ -78,38 +78,41 @@ public partial class PlayerHistoryWindow : Window
         int min = points.Min(point => point.Value), max = points.Max(point => point.Value);
         if (min == max) { min--; max++; }
 
-        var muted = TryFindResource("Muted") as Brush ?? Brushes.Gray;
-        var accent = TryFindResource("Link") as Brush ?? Brushes.DodgerBlue;
-        ChartCanvas.Children.Add(new Polyline
+        // References, not the brushes themselves, so an open chart follows a theme change.
+        var axes = new Polyline
         {
             Points = new PointCollection { new(left, top), new(left, bottom), new(right, bottom) },
-            Stroke = TryFindResource("Text") as Brush ?? muted,
             StrokeThickness = 2,
-        });
+        };
+        axes.SetResourceReference(Shape.StrokeProperty, "Text");
+        ChartCanvas.Children.Add(axes);
 
-        var line = new Polyline { Stroke = accent, StrokeThickness = 3 };
+        var line = new Polyline { StrokeThickness = 3 };
+        line.SetResourceReference(Shape.StrokeProperty, "Link");
         for (int i = 0; i < points.Count; i++)
         {
             double x = points.Count == 1 ? (left + right) / 2 : left + (right - left) * i / (points.Count - 1);
             double y = bottom - (bottom - top) * (points[i].Value - min) / (max - min);
             line.Points.Add(new Point(x, y));
-            var dot = new Rectangle { Width = 9, Height = 9, Fill = accent };
+            var dot = new Rectangle { Width = 9, Height = 9 };
+            dot.SetResourceReference(Shape.FillProperty, "Link");
             ChartCanvas.Children.Add(dot);
             Canvas.SetLeft(dot, x - 4.5);
             Canvas.SetTop(dot, y - 4.5);
         }
         ChartCanvas.Children.Add(line);
 
-        AddLabel(max.ToString(), 4, top - 7, muted);
-        AddLabel(min.ToString(), 4, bottom - 7, muted);
-        AddLabel(points[0].CapturedAt.ToLocalTime().ToString("MMM d HH:mm"), left, bottom + 6, muted);
+        AddLabel(max.ToString(), 4, top - 7);
+        AddLabel(min.ToString(), 4, bottom - 7);
+        AddLabel(points[0].CapturedAt.ToLocalTime().ToString("MMM d HH:mm"), left, bottom + 6);
         if (points.Count > 1)
-            AddLabel(points[^1].CapturedAt.ToLocalTime().ToString("MMM d HH:mm"), Math.Max(left, right - 90), bottom + 6, muted);
+            AddLabel(points[^1].CapturedAt.ToLocalTime().ToString("MMM d HH:mm"), Math.Max(left, right - 90), bottom + 6);
     }
 
-    private void AddLabel(string text, double left, double top, Brush foreground)
+    private void AddLabel(string text, double left, double top)
     {
-        var label = new TextBlock { Text = text, Foreground = foreground, FontSize = 10 };
+        var label = new TextBlock { Text = text, FontSize = 10 };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         ChartCanvas.Children.Add(label);
         Canvas.SetLeft(label, left);
         Canvas.SetTop(label, top);

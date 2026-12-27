@@ -225,6 +225,7 @@ public partial class MainWindow
         // Crisp letters at normal size; spacing that scales evenly at any other.
         TextOptions.SetTextFormattingMode(this, _model.Settings.Zoom == 1 ? TextFormattingMode.Display : TextFormattingMode.Ideal);
         ZoomLabel.Text = _model.Settings.Zoom.ToString("P0");
+        _fitList?.Invoke();
     }
 
     private static MenuItem MenuAction(string header, Action action)
@@ -286,6 +287,8 @@ public partial class MainWindow
         menu.IsOpen = true;
     }
 
+    private Action? _fitList;
+
     private void RememberDivider()
     {
         double wanted = _model.Settings.ListWidth > 0 ? _model.Settings.ListWidth : ListColumn.Width.Value;
@@ -293,12 +296,13 @@ public partial class MainWindow
         // Keep room for the editor when the window is narrower than last time.
         void Fit()
         {
-            // Not the grid's own width: that never gets below what its columns ask for.
-            double room = ((FrameworkElement)MainGrid.Parent).ActualWidth - 3 - EditorMinimum;
-            if (room > ListColumn.MinWidth) ListColumn.Width = new GridLength(Math.Min(wanted, room));
+            // From the window: anything inside it, once zoomed, never reports less than its columns ask for. 16 is the frame.
+            double room = (ActualWidth - 16) / _model.Settings.Zoom - 3 - EditorMinimum;
+            ListColumn.Width = new GridLength(Math.Max(ListColumn.MinWidth, Math.Min(wanted, room)));
         }
 
-        ((FrameworkElement)MainGrid.Parent).SizeChanged += (_, _) => Fit();
+        SizeChanged += (_, _) => Fit();
+        _fitList = Fit;
         Divider.DragCompleted += (_, _) => _model.Settings.ListWidth = wanted = ListColumn.ActualWidth;
     }
 

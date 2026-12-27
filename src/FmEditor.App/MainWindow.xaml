@@ -327,7 +327,7 @@
                     </StackPanel>
                     <StackPanel>
                         <TextBlock Text="{Binding Name}" Style="{StaticResource Heading}"/>
-                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0"/>
+                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </DockPanel>
                 <HeaderedContentControl Style="{StaticResource SectionBlock}" Header="Reputation" app:Section.Fill="{DynamicResource Yellow}" app:Section.Kind="0">
@@ -401,7 +401,7 @@
                     </StackPanel>
                     <StackPanel>
                         <TextBlock Text="{Binding FullName}" Style="{StaticResource Heading}"/>
-                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0"/>
+                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </DockPanel>
                 <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="9pt" Margin="0,0,0,12"
@@ -513,7 +513,7 @@
                             <TextBlock Style="{StaticResource Label}" Text="Position (15+)"/>
                             <ComboBox AutomationProperties.Name="Position filter" ItemsSource="{Binding PositionOptions}" SelectedItem="{Binding Position}"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Visibility="{Binding CanShortlist, Converter={StaticResource Visible}}">
                             <StackPanel Width="60" Margin="0,0,-3,0">
                                 <TextBlock Style="{StaticResource Label}" Text="Min age"/>
                                 <TextBox AutomationProperties.Name="Minimum age" Text="{Binding MinAge, UpdateSourceTrigger=PropertyChanged, Delay=300}"/>
