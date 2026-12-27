@@ -51,6 +51,18 @@ public class SettingsHardeningTests : IDisposable
         Assert.Equal("", loaded.MyClub);
     }
 
+    [Theory]
+    [InlineData("{\"EditorPage\":2,\"CollapsedPanels\":[\"contract\"]}", EditorPage.Contract)]
+    [InlineData("{\"EditorPage\":99}", EditorPage.Attributes)]
+    [InlineData("{}", EditorPage.Attributes)]
+    public void The_editor_page_is_remembered_and_an_unknown_one_falls_back(string json, EditorPage expected)
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, "settings.json"), json);
+
+        Assert.Equal(expected, UserSettings.Load(_folder).EditorPage);
+    }
+
     [Fact]
     public void Saving_leaves_no_temporary_file_behind()
     {

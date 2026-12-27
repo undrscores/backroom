@@ -693,59 +693,5 @@
             </Setter>
         </Style>
 
-        <!-- The same, but click the heading to hide or show what is under it -->
-        <Style TargetType="Expander">
-            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
-            <Setter Property="Margin" Value="0,0,0,12"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Expander">
-                        <Border BorderBrush="{DynamicResource Text}" BorderThickness="3" Background="{DynamicResource Bg}">
-                            <DockPanel>
-                                <ToggleButton DockPanel.Dock="Top" Cursor="Hand" FocusVisualStyle="{StaticResource Cue}"
-                                              IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                              Content="{TemplateBinding Header}" app:Section.Fill="{TemplateBinding app:Section.Fill}" app:Section.Kind="{TemplateBinding app:Section.Kind}">
-                                    <ToggleButton.Template>
-                                        <ControlTemplate TargetType="ToggleButton">
-                                            <DockPanel Height="28">
-                                                <Border DockPanel.Dock="Right" Width="111" BorderBrush="{DynamicResource Text}" BorderThickness="3,0,0,0">
-                                                    <app:Pattern Fill="{TemplateBinding app:Section.Fill}" Ink="{DynamicResource Ink}" Kind="{TemplateBinding app:Section.Kind}"/>
-                                                </Border>
-                                                <Border x:Name="B" Background="{TemplateBinding app:Section.Fill}" Padding="12,0">
-                                                    <DockPanel>
-                                                        <Path x:Name="Arrow" Data="M0,0 L5,5 L0,10 Z" Width="10" Fill="{DynamicResource Ink}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                                        <TextBlock x:Name="T" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{DynamicResource Poster}" FontSize="10pt"
-                                                                   Foreground="{DynamicResource Ink}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                    </DockPanel>
-                                                </Border>
-                                            </DockPanel>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsChecked" Value="True">
-                                                    <Setter TargetName="Arrow" Property="Data" Value="M0,0 L10,0 L5,5 Z"/>
-                                                </Trigger>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="B" Property="Background" Value="{DynamicResource Text}"/>
-                                                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Bg}"/>
-                                                    <Setter TargetName="Arrow" Property="Fill" Value="{DynamicResource Bg}"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </ToggleButton.Template>
-                                </ToggleButton>
-                                <Border x:Name="Body" BorderBrush="{DynamicResource Text}" BorderThickness="0,3,0,0" Padding="12,8" Visibility="Collapsed">
-                                    <ContentPresenter/>
-                                </Border>
-                            </DockPanel>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsExpanded" Value="True">
-                                <Setter TargetName="Body" Property="Visibility" Value="Visible"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
     </Application.Resources>
 </Application>

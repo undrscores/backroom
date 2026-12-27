@@ -18,6 +18,26 @@ public sealed partial class StaffEditorViewModel : ObservableObject
     public string FullName { get; }
     public string Details { get; }
     public IReadOnlyList<FieldCategoryViewModel> Categories { get; }
+    /// <summary>The tabs of the Attributes page: everything but personality, which has a page of its own.</summary>
+    public IReadOnlyList<FieldCategoryViewModel> AttributeCategories { get; }
+    public IReadOnlyList<FieldViewModel> PersonalityFields { get; }
+
+    private static string _lastTab = "";
+    private FieldCategoryViewModel _selectedTab;
+
+    /// <summary>The open tab; the next person opens on the same one.</summary>
+    public FieldCategoryViewModel? SelectedTab
+    {
+        get => _selectedTab;
+        set
+        {
+            // While the panel switches to another person it briefly reports nothing, or that person's tabs.
+            if (value is null || !AttributeCategories.Contains(value)) return;
+            _selectedTab = value;
+            _lastTab = value.Title;
+            OnPropertyChanged();
+        }
+    }
     public ContractViewModel? Contract { get; }
     public IReadOnlyList<NumberFieldViewModel> Numbers { get; }
 
@@ -49,6 +69,9 @@ public sealed partial class StaffEditorViewModel : ObservableObject
             .Concat(_staff.Tendencies.Names.Where(n => n.StartsWith("Tendency")).Select(n => new FieldViewModel(_staff.Tendencies, n, status, freeze: freeze)))
             .ToList()));
         Categories = categories;
+        AttributeCategories = categories.Where(c => c.Title != "Personality").ToList();
+        PersonalityFields = categories.First(c => c.Title == "Personality").Fields;
+        _selectedTab = AttributeCategories.FirstOrDefault(c => c.Title == _lastTab) ?? AttributeCategories[0];
         FreezeKeys.Assign(Categories, Numbers);
     }
 

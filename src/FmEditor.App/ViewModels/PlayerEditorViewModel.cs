@@ -22,6 +22,26 @@ public sealed partial class PlayerEditorViewModel : ObservableObject
     public IReadOnlyList<NumberFieldViewModel> Numbers { get; }
     public ContractViewModel? Contract { get; }
     public IReadOnlyList<FieldCategoryViewModel> Categories { get; }
+    /// <summary>The tabs of the Attributes page: everything but personality, which has a page of its own.</summary>
+    public IReadOnlyList<FieldCategoryViewModel> AttributeCategories { get; }
+    public IReadOnlyList<FieldViewModel> PersonalityFields { get; }
+
+    private static string _lastTab = "";
+    private FieldCategoryViewModel _selectedTab;
+
+    /// <summary>The open tab; the next person opens on the same one.</summary>
+    public FieldCategoryViewModel? SelectedTab
+    {
+        get => _selectedTab;
+        set
+        {
+            // While the panel switches to another person it briefly reports nothing, or that person's tabs.
+            if (value is null || !AttributeCategories.Contains(value)) return;
+            _selectedTab = value;
+            _lastTab = value.Title;
+            OnPropertyChanged();
+        }
+    }
 
     [ObservableProperty] private IReadOnlyList<InjuryViewModel> _injuries = [];
 
@@ -76,6 +96,9 @@ public sealed partial class PlayerEditorViewModel : ObservableObject
         categories.Add(new FieldCategoryViewModel("Positions", _player.Positions.Names.Select(n => Field(_player.Positions, n)).ToList()));
         categories.Add(new FieldCategoryViewModel("Personality", _player.Personality.Names.Select(n => new FieldViewModel(_player.Personality, n, status, PersonalityPresets.Descriptions.GetValueOrDefault(n), freeze)).ToList()));
         Categories = categories;
+        AttributeCategories = categories.Where(c => c.Title != "Personality").ToList();
+        PersonalityFields = categories.First(c => c.Title == "Personality").Fields;
+        _selectedTab = AttributeCategories.FirstOrDefault(c => c.Title == _lastTab) ?? AttributeCategories[0];
         FreezeKeys.Assign(Categories, Numbers);
     }
 

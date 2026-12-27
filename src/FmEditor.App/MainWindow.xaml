@@ -15,8 +15,59 @@
         <app:NumberTextConverter x:Key="Number"/>
         <app:BoolEqualsConverter x:Key="BoolEquals"/>
         <app:ModeEqualsConverter x:Key="ModeEquals"/>
+        <app:OnPageConverter x:Key="OnPage"/>
 
         <!-- Tabs of 1–20 fields, used by both editors -->
+        <!-- Rows fill the width, in as many columns as fit. -->
+        <ItemsPanelTemplate x:Key="InColumns"><app:Columns/></ItemsPanelTemplate>
+
+        <!-- One attribute, position or trait -->
+        <DataTemplate x:Key="FieldRow" DataType="{x:Type vm:FieldViewModel}">
+            <Grid Margin="0,2" ToolTip="{Binding Tooltip}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="42"/>
+                    <ColumnDefinition Width="30"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
+                <Slider Grid.Column="1" Minimum="1" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
+                        Value="{Binding Value}" VerticalAlignment="Center" Margin="8,0"/>
+                <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
+                         Style="{StaticResource ValueBox}"/>
+                <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
+            </Grid>
+        </DataTemplate>
+
+        <!-- What a page of the editor is drawn on -->
+        <Style x:Key="PageBlock" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Bg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Text}"/>
+            <Setter Property="BorderThickness" Value="3"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+        <Style x:Key="PageButton" TargetType="RadioButton" BasedOn="{StaticResource Segment}">
+            <Setter Property="MinHeight" Value="36"/>
+        </Style>
+
+        <!-- One slider + box row for a NumberFieldViewModel (reputation, ...). -->
+        <DataTemplate x:Key="NumberRow" DataType="{x:Type vm:NumberFieldViewModel}">
+            <Grid Margin="0,2" ToolTip="{Binding Note}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="*" MinWidth="80"/>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="30"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
+                <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value, Delay=150}"
+                        IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
+                <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
+                         Style="{StaticResource ValueBox}"/>
+                <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
+            </Grid>
+        </DataTemplate>
+
         <Style x:Key="FieldTabs" TargetType="TabControl">
             <Setter Property="Template">
                 <Setter.Value>
@@ -31,7 +82,7 @@
                 </Setter.Value>
             </Setter>
             <Setter Property="Foreground" Value="{DynamicResource Text}"/>
-            <Setter Property="IsSynchronizedWithCurrentItem" Value="True"/>
+            <Setter Property="IsSynchronizedWithCurrentItem" Value="False"/>
             <Setter Property="ItemContainerStyle">
                 <Setter.Value>
                     <Style TargetType="TabItem">
@@ -65,138 +116,105 @@
             <Setter Property="ContentTemplate">
                 <Setter.Value>
                     <DataTemplate>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
-                            <ItemsControl ItemsSource="{Binding Fields}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><WrapPanel VerticalAlignment="Top"/></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Width="360" Margin="4,5" ToolTip="{Binding Tooltip}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="160"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="42"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
-                                            <Slider Grid.Column="1" Minimum="1" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
-                                                    Value="{Binding Value}" VerticalAlignment="Center" Margin="8,0"/>
-                                            <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
-                                                     Style="{StaticResource ValueBox}"/>
-                                    <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
+                        <!-- No scroller of its own: it would swallow the mouse wheel. -->
+                        <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldRow}" ItemsPanel="{StaticResource InColumns}" Margin="12,8"/>
                     </DataTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
 
-        <!-- ===== Player editor ===== -->
+        <!-- ===== Player editor: who it is and the page buttons stay put, the page under them scrolls ===== -->
         <DataTemplate DataType="{x:Type vm:PlayerEditorViewModel}">
-            <DockPanel Margin="16">
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,3,0">
-                        <Button Style="{StaticResource SmallButton}" Content="History…" Click="ShowPlayerHistory" ToolTip="View local snapshots of this player"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Refresh" Command="{Binding RefreshCommand}" ToolTip="Re-read every value from the game"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Revert changes" Command="{Binding RevertCommand}"
-                                ToolTip="Put back the exact values this player had when you first opened them"/>
-                    </StackPanel>
-                    <StackPanel>
-                        <TextBlock Text="{Binding FullName}" Style="{StaticResource Heading}"/>
-                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                        <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="9pt" ToolTip="Estimated from key and preferable attributes; Refresh re-scores after edits">
-                            <Run Text="Best roles: " Foreground="{DynamicResource Muted}"/><Run Text="{Binding RolesText, Mode=OneWay}" Foreground="{DynamicResource Link}"/>
-                        </TextBlock>
-                    </StackPanel>
-                </DockPanel>
-
-                <Expander DockPanel.Dock="Top" Header="Ability, reputation and condition" app:Section.Fill="{DynamicResource Yellow}" app:Section.Kind="0" IsExpanded="{Binding DataContext.NumbersOpen, RelativeSource={RelativeSource AncestorType=Window}}">
-                    <ItemsControl ItemsSource="{Binding Numbers}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
+            <DockPanel Margin="16,10,0,0">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,19,10">
+                    <TextBlock Text="{Binding FullName}" Style="{StaticResource Heading}"/>
+                    <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontSize="9pt" ToolTip="Estimated from key and preferable attributes; Refresh re-scores after edits">
+                        <Run Text="Best roles: " Foreground="{DynamicResource Muted}"/><Run Text="{Binding RolesText, Mode=OneWay}" Foreground="{DynamicResource Link}"/>
+                    </TextBlock>
+                    <!-- Takes no space when the player is fit. -->
+                    <ItemsControl ItemsSource="{Binding Injuries}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Width="330" Margin="4,4" ToolTip="{Binding Note}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="130"/>
-                                        <ColumnDefinition Width="*" MinWidth="60"/>
-                                        <ColumnDefinition Width="64"/>
-                                        <ColumnDefinition Width="30"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
-                                    <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value, Delay=150}"
-                                            IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
-                                    <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
-                                             Style="{StaticResource ValueBox}"/>
-                                    <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
-                                </Grid>
+                                <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Text}" BorderThickness="3" Margin="0,10,0,0">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Background="{DynamicResource Red}" BorderBrush="{DynamicResource Text}" BorderThickness="0,0,3,0" Padding="10,0">
+                                            <TextBlock Text="Injury" FontFamily="{DynamicResource Poster}" FontSize="10pt" Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="Heal" Margin="0,-3,-3,-3" Command="{Binding HealCommand}"
+                                                ToolTip="Cut this injury to a few days; press Continue in FM to clear it"/>
+                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,6"/>
+                                    </DockPanel>
+                                </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </Expander>
+                    <WrapPanel Margin="0,10,3,0">
+                        <RadioButton Style="{StaticResource PageButton}" Content="Attributes" GroupName="PlayerPage" IsChecked="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ModeEquals}, ConverterParameter=Attributes}"/>
+                        <RadioButton Style="{StaticResource PageButton}" Content="Ability" GroupName="PlayerPage" IsChecked="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ModeEquals}, ConverterParameter=Numbers}"/>
+                        <RadioButton Style="{StaticResource PageButton}" Content="Contract" GroupName="PlayerPage" IsChecked="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ModeEquals}, ConverterParameter=Contract}"/>
+                        <RadioButton Style="{StaticResource PageButton}" Content="Personality" GroupName="PlayerPage" IsChecked="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ModeEquals}, ConverterParameter=Personality}"/>
+                    </WrapPanel>
+                </StackPanel>
 
-                <!-- Takes no space when the player is fit. -->
-                <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Injuries}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Text}" BorderThickness="3" Margin="0,0,0,12">
-                                <DockPanel>
-                                    <Border DockPanel.Dock="Left" Background="{DynamicResource Red}" BorderBrush="{DynamicResource Text}" BorderThickness="0,0,3,0" Padding="10,0">
-                                        <TextBlock Text="Injury" FontFamily="{DynamicResource Poster}" FontSize="10pt" Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="Heal" Margin="0,-3,-3,-3" Command="{Binding HealCommand}"
-                                            ToolTip="Cut this injury to a few days; press Continue in FM to clear it"/>
-                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,6"/>
-                                </DockPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <Expander DockPanel.Dock="Top" Header="Contract" app:Section.Fill="{DynamicResource Pink}" app:Section.Kind="1" IsExpanded="{Binding DataContext.ContractOpen, RelativeSource={RelativeSource AncestorType=Window}}">
-                    <Expander.Style>
-                        <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Contract}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Expander.Style>
-                    <ContentControl Content="{Binding Contract}" Focusable="False"/>
-                </Expander>
-
-                <WrapPanel DockPanel.Dock="Top" Margin="0,0,3,15">
-                    <Button Style="{StaticResource SmallButton}" Content="Attributes +1" Command="{Binding AttributesUpCommand}" ToolTip="Raise every technical, mental and physical attribute by 1 (capped at 20)."/>
-                    <Button Style="{StaticResource SmallButton}" Content="Attributes −1" Command="{Binding AttributesDownCommand}" ToolTip="Lower every technical, mental and physical attribute by 1 (floored at 1)."/>
-                    <Button Style="{StaticResource SmallButton}" Content="PA 200" Command="{Binding MaxPotentialCommand}" ToolTip="Set potential ability to 200."/>
-                    <Button Style="{StaticResource SmallButton}" Content="CA = PA" Command="{Binding MatchCaToPaCommand}" ToolTip="Raise current ability to equal potential."/>
-                    <Button Style="{StaticResource SmallButton}" Content="Freeze attributes" Command="{Binding FreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Lock every attribute at its current value so the game cannot change it (training, ageing). Use the lock boxes for single values."/>
-                    <Button Style="{StaticResource SmallButton}" Content="Unfreeze" Command="{Binding UnfreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Release every lock on this person."/>
-                    <Button Style="{StaticResource SmallButton}" Content="Ideal hidden attributes" Command="{Binding PerfectHiddenCommand}" ToolTip="Consistency, Important Matches and Versatility to 20; Injury Proneness and Dirtiness to 1."/>
-                </WrapPanel>
-
-                <!-- Personality: FM's label (estimated) and a way to pick one -->
-                <Expander DockPanel.Dock="Top" Header="Personality type" app:Section.Fill="{DynamicResource Green}" app:Section.Kind="2" IsExpanded="{Binding DataContext.PersonalityOpen, RelativeSource={RelativeSource AncestorType=Window}}">
-                    <StackPanel>
-                        <TextBlock FontSize="9pt" TextWrapping="Wrap" ToolTip="Worked out from the published label rules; FM decides the real label itself. Refresh re-checks after edits.">
-                            <Run Text="Personality (estimated): " Foreground="{DynamicResource Muted}"/><Run Text="{Binding PersonalityEstimate, Mode=OneWay}" Foreground="{DynamicResource Link}" FontWeight="Bold"/>
-                        </TextBlock>
-                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <ComboBox Width="220" ItemsSource="{Binding PersonalityTypeNames}" SelectedItem="{Binding SelectedPersonalityType}"/>
-                            <Button Style="{StaticResource SmallButton}" Content="Set personality type" Command="{Binding ApplyPersonalityTypeCommand}" Margin="-3,0,0,0"
-                                    ToolTip="Sets the traits and the Determination or Leadership that this label needs. Newgen labels are only given to generated players."/>
-                        </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" app:ScrollTop.WhenChanged="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}}">
+                <StackPanel Margin="0,0,19,12">
+                    <StackPanel Visibility="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource OnPage}, ConverterParameter=Attributes}">
+                        <WrapPanel Margin="0,0,3,10">
+                            <Button Style="{StaticResource SmallButton}" Content="All +1" Command="{Binding AttributesUpCommand}" ToolTip="Raise every technical, mental and physical attribute by 1 (capped at 20)."/>
+                            <Button Style="{StaticResource SmallButton}" Content="All −1" Command="{Binding AttributesDownCommand}" ToolTip="Lower every technical, mental and physical attribute by 1 (floored at 1)."/>
+                            <Button Style="{StaticResource SmallButton}" Content="Ideal hidden" Command="{Binding PerfectHiddenCommand}" ToolTip="Consistency, Important Matches and Versatility to 20; Injury Proneness and Dirtiness to 1."/>
+                            <Button Style="{StaticResource SmallButton}" Content="Freeze attributes" Command="{Binding FreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Lock every attribute at its current value so the game cannot change it (training, ageing). Use the lock boxes for single values."/>
+                            <Button Style="{StaticResource SmallButton}" Content="Unfreeze" Command="{Binding UnfreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Release every lock on this person, on every page."/>
+                        </WrapPanel>
+                        <TabControl ItemsSource="{Binding AttributeCategories}" SelectedItem="{Binding SelectedTab}" Style="{StaticResource FieldTabs}"/>
                     </StackPanel>
-                </Expander>
 
-                <TextBlock DockPanel.Dock="Bottom" Margin="0,10,0,0" FontSize="8.5pt" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
-                           Text="Changes are written to the game immediately. Reopen the player's screen in FM to see them. Displayed attribute values can differ by ±1 in game. Test on a copy of your save."/>
+                    <StackPanel Visibility="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource OnPage}, ConverterParameter=Numbers}">
+                        <WrapPanel Margin="0,0,3,10">
+                            <Button Style="{StaticResource SmallButton}" Content="PA 200" Command="{Binding MaxPotentialCommand}" ToolTip="Set potential ability to 200."/>
+                            <Button Style="{StaticResource SmallButton}" Content="CA = PA" Command="{Binding MatchCaToPaCommand}" ToolTip="Raise current ability to equal potential."/>
+                        </WrapPanel>
+                        <Border Style="{StaticResource PageBlock}">
+                            <ItemsControl ItemsSource="{Binding Numbers}" ItemTemplate="{StaticResource NumberRow}" ItemsPanel="{StaticResource InColumns}"/>
+                        </Border>
+                    </StackPanel>
 
-                <TabControl ItemsSource="{Binding Categories}" Style="{StaticResource FieldTabs}"/>
+                    <Border Style="{StaticResource PageBlock}" Visibility="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource OnPage}, ConverterParameter=Contract}">
+                        <Grid>
+                            <ContentControl Content="{Binding Contract}" Focusable="False"/>
+                            <TextBlock Text="No contract to edit." Foreground="{DynamicResource Muted}" Margin="4,8">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Contract}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+
+                    <!-- FM's label (estimated), a way to pick one, and the traits behind it -->
+                    <Border Style="{StaticResource PageBlock}" Visibility="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource OnPage}, ConverterParameter=Personality}">
+                        <StackPanel>
+                            <TextBlock FontSize="9pt" TextWrapping="Wrap" ToolTip="Worked out from the published label rules; FM decides the real label itself. Refresh re-checks after edits.">
+                                <Run Text="Personality (estimated): " Foreground="{DynamicResource Muted}"/><Run Text="{Binding PersonalityEstimate, Mode=OneWay}" Foreground="{DynamicResource Link}" FontWeight="Bold"/>
+                            </TextBlock>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,10">
+                                <ComboBox Width="220" AutomationProperties.Name="Personality type" ItemsSource="{Binding PersonalityTypeNames}" SelectedItem="{Binding SelectedPersonalityType}"/>
+                                <Button Style="{StaticResource SmallButton}" Content="Set personality type" Command="{Binding ApplyPersonalityTypeCommand}" Margin="-3,0,0,0"
+                                        ToolTip="Sets the traits and the Determination or Leadership that this label needs. Newgen labels are only given to generated players."/>
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding PersonalityFields}" ItemTemplate="{StaticResource FieldRow}" ItemsPanel="{StaticResource InColumns}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Margin="0,10,0,0" FontSize="8.5pt" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
+                               Text="Changes are written to the game immediately. Reopen the player's screen in FM to see them. Displayed attribute values can differ by ±1 in game. Test on a copy of your save."/>
+                </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </DataTemplate>
 
@@ -238,6 +256,12 @@
                               Visibility="{Binding CanEditLeaving, Converter={StaticResource Visible}}"
                               ToolTip="Untick to cancel the decision to leave when the contract runs out. The contract still needs renewing, in the game or by moving the expiry date."/>
                     <ItemsControl ItemsSource="{Binding ReleaseClauses}" ItemTemplate="{StaticResource AddonRow}" Margin="0,4,0,0"/>
+                    <StackPanel Visibility="{Binding DataContext.Experimental, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Bonuses and clauses (experimental)" Style="{StaticResource Tag}" Margin="4,8,0,6"
+                                   Visibility="{Binding HasAddons, Converter={StaticResource Visible}}"/>
+                        <ItemsControl ItemsSource="{Binding Addons}" ItemTemplate="{StaticResource AddonRow}"
+                                      Visibility="{Binding HasAddons, Converter={StaticResource Visible}}"/>
+                    </StackPanel>
                     <TextBlock Text="Add a release clause or bonus" Style="{StaticResource Tag}" Margin="4,8,0,6"/>
                     <WrapPanel Visibility="{Binding CanAddClause, Converter={StaticResource Visible}}">
                         <StackPanel Margin="4,0,8,6">
@@ -257,12 +281,6 @@
                     </WrapPanel>
                     <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="4,0,0,4" Visibility="{Binding CannotAddClause, Converter={StaticResource Visible}}"
                                Text="This contract has no clause slots, so nothing can be added here. Agree any bonus in the game first, then swap it."/>
-                    <StackPanel Visibility="{Binding DataContext.Experimental, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
-                        <TextBlock Text="Bonuses and clauses (experimental)" Style="{StaticResource Tag}" Margin="4,8,0,6"
-                                   Visibility="{Binding HasAddons, Converter={StaticResource Visible}}"/>
-                        <ItemsControl ItemsSource="{Binding Addons}" ItemTemplate="{StaticResource AddonRow}"
-                                      Visibility="{Binding HasAddons, Converter={StaticResource Visible}}"/>
-                    </StackPanel>
                     <TextBlock Style="{StaticResource Label}" Text="{Binding Note}" TextWrapping="Wrap" Margin="4,2,0,0"/>
                 </StackPanel>
         </DataTemplate>
@@ -299,26 +317,9 @@
             </HeaderedContentControl>
         </DataTemplate>
 
-        <!-- One slider + box row for a NumberFieldViewModel (reputation, ...). -->
-        <DataTemplate x:Key="NumberRow" DataType="{x:Type vm:NumberFieldViewModel}">
-            <Grid Margin="4,4" ToolTip="{Binding Note}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="140"/>
-                    <ColumnDefinition Width="*" MinWidth="80"/>
-                    <ColumnDefinition Width="70"/>
-                    <ColumnDefinition Width="30"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
-                <Slider Grid.Column="1" Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value, Delay=150}"
-                        IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="8,0"/>
-                <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus, Converter={StaticResource Number}}"
-                         Style="{StaticResource ValueBox}"/>
-                                    <ToggleButton Grid.Column="3" Style="{StaticResource LockToggle}" IsChecked="{Binding Frozen}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Freeze: keep this value fixed while the editor is attached. The game cannot change it, and the lock is remembered next time you attach. Moving the slider changes what is kept." AutomationProperties.Name="Freeze"/>
-            </Grid>
-        </DataTemplate>
-
         <!-- ===== Club editor ===== -->
         <DataTemplate DataType="{x:Type vm:ClubEditorViewModel}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="16">
                 <DockPanel Margin="0,0,0,12">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,3,0">
@@ -389,59 +390,75 @@
                 <TextBlock Foreground="{DynamicResource Muted}" FontSize="8.5pt" TextWrapping="Wrap"
                            Text="The scouting budget is left alone. Changes are written to the game immediately; reopen the Finances page in FM to see them. Test on a copy of your save."/>
             </StackPanel>
+            </ScrollViewer>
         </DataTemplate>
 
-        <!-- ===== Staff editor ===== -->
+        <!-- ===== Staff editor: laid out like the player's ===== -->
         <DataTemplate DataType="{x:Type vm:StaffEditorViewModel}">
-            <DockPanel Margin="16">
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,3,0">
-                        <Button Style="{StaticResource SmallButton}" Content="Refresh" Command="{Binding RefreshCommand}"/>
-                        <Button Style="{StaticResource SmallButton}" Content="Revert changes" Command="{Binding RevertCommand}"/>
-                    </StackPanel>
-                    <StackPanel>
-                        <TextBlock Text="{Binding FullName}" Style="{StaticResource Heading}"/>
-                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </DockPanel>
-                <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="9pt" Margin="0,0,0,12"
-                               Text="Staff attributes use FM's 1–20 scale (FM shows them as words, e.g. 12–14 = Good, 19–20 = Outstanding). The Unmapped tab holds values nobody has identified yet; best left alone."/>
-                <Expander DockPanel.Dock="Top" Header="Contract" app:Section.Fill="{DynamicResource Pink}" app:Section.Kind="1" IsExpanded="{Binding DataContext.ContractOpen, RelativeSource={RelativeSource AncestorType=Window}}">
-                    <Expander.Style>
-                        <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Contract}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Expander.Style>
-                    <ContentControl Content="{Binding Contract}" Focusable="False"/>
-                </Expander>
-                <Expander DockPanel.Dock="Top" Header="Reputation" app:Section.Fill="{DynamicResource Yellow}" app:Section.Kind="0">
-                    <ItemsControl ItemsSource="{Binding Numbers}" ItemTemplate="{StaticResource NumberRow}"/>
-                </Expander>
+            <DockPanel Margin="16,10,0,0">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,19,10">
+                    <TextBlock Text="{Binding FullName}" Style="{StaticResource Heading}"/>
+                    <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    <WrapPanel Margin="0,10,3,0">
+                        <RadioButton Style="{StaticResource PageButton}" Content="Attributes" GroupName="StaffPage" IsChecked="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ModeEquals}, ConverterParameter=Attributes}"/>
+                        <RadioButton Style="{StaticResource PageButton}" Content="Reputation" GroupName="StaffPage" IsChecked="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ModeEquals}, ConverterParameter=Numbers}"/>
+                        <RadioButton Style="{StaticResource PageButton}" Content="Contract" GroupName="StaffPage" IsChecked="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ModeEquals}, ConverterParameter=Contract}"/>
+                        <RadioButton Style="{StaticResource PageButton}" Content="Personality" GroupName="StaffPage" IsChecked="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ModeEquals}, ConverterParameter=Personality}"/>
+                    </WrapPanel>
+                </StackPanel>
 
-                <WrapPanel DockPanel.Dock="Top" Margin="0,0,3,15">
-                    <Button Style="{StaticResource SmallButton}" Content="All attributes 20" Command="{Binding MaxAttributesCommand}" ToolTip="Set every named staff attribute to 20."/>
-                    <Button Style="{StaticResource SmallButton}" Content="All attributes 1" Command="{Binding MinAttributesCommand}" ToolTip="Set every named staff attribute to 1."/>
-                    <Button Style="{StaticResource SmallButton}" Content="Freeze attributes" Command="{Binding FreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Lock every attribute at its current value so the game cannot change it. Use the lock boxes for single values."/>
-                    <Button Style="{StaticResource SmallButton}" Content="Unfreeze" Command="{Binding UnfreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Release every lock on this person."/>
-                </WrapPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" app:ScrollTop.WhenChanged="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}}">
+                <StackPanel Margin="0,0,19,12">
+                    <StackPanel Visibility="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource OnPage}, ConverterParameter=Attributes}">
+                        <WrapPanel Margin="0,0,3,10">
+                            <Button Style="{StaticResource SmallButton}" Content="All 20" Command="{Binding MaxAttributesCommand}" ToolTip="Set every named staff attribute to 20."/>
+                            <Button Style="{StaticResource SmallButton}" Content="All 1" Command="{Binding MinAttributesCommand}" ToolTip="Set every named staff attribute to 1."/>
+                            <Button Style="{StaticResource SmallButton}" Content="Freeze attributes" Command="{Binding FreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Lock every attribute at its current value so the game cannot change it. Use the lock boxes for single values."/>
+                            <Button Style="{StaticResource SmallButton}" Content="Unfreeze" Command="{Binding UnfreezeAllCommand}" Visibility="{Binding CanFreeze, Converter={StaticResource Visible}}" ToolTip="Release every lock on this person, on every page."/>
+                        </WrapPanel>
+                        <TabControl ItemsSource="{Binding AttributeCategories}" SelectedItem="{Binding SelectedTab}" Style="{StaticResource FieldTabs}"/>
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="8.5pt" Margin="0,10,0,0"
+                                   Text="FM shows these as words, e.g. 12–14 is Good and 19–20 is Outstanding. The Unmapped tab holds values nobody has identified yet; best left alone."/>
+                    </StackPanel>
 
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,3,15">
-                    <TextBlock DockPanel.Dock="Left" Text="Personality" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <ItemsControl ItemsSource="{Binding PersonalityPresetNames}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Style="{StaticResource SmallButton}" Content="{Binding}"
-                                        Command="{Binding DataContext.ApplyPersonalityCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                        CommandParameter="{Binding}"
-                                        ToolTip="Sets all eight personality traits. Open the Personality tab to fine-tune."/>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </DockPanel>
-                <TabControl ItemsSource="{Binding Categories}" Style="{StaticResource FieldTabs}"/>
+                    <Border Style="{StaticResource PageBlock}" Visibility="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource OnPage}, ConverterParameter=Numbers}">
+                        <ItemsControl ItemsSource="{Binding Numbers}" ItemTemplate="{StaticResource NumberRow}" ItemsPanel="{StaticResource InColumns}"/>
+                    </Border>
+
+                    <Border Style="{StaticResource PageBlock}" Visibility="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource OnPage}, ConverterParameter=Contract}">
+                        <Grid>
+                            <ContentControl Content="{Binding Contract}" Focusable="False"/>
+                            <TextBlock Text="No contract to edit." Foreground="{DynamicResource Muted}" Margin="4,8">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Contract}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource PageBlock}" Visibility="{Binding DataContext.EditorPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource OnPage}, ConverterParameter=Personality}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Set all eight traits at once"/>
+                            <ItemsControl ItemsSource="{Binding PersonalityPresetNames}" Margin="0,0,3,10">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource SmallButton}" Content="{Binding}"
+                                                Command="{Binding DataContext.ApplyPersonalityCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding PersonalityFields}" ItemTemplate="{StaticResource FieldRow}" ItemsPanel="{StaticResource InColumns}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </DataTemplate>
     </Window.Resources>
@@ -721,10 +738,13 @@
                                     Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
                             <Button Style="{StaticResource SmallButton}" Content="{Binding CompareLabel}" Click="ShowComparison" IsEnabled="{Binding CanCompare}"
                                     Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
+                            <Button Style="{StaticResource SmallButton}" Content="History…" Click="ShowPlayerHistory" ToolTip="View local snapshots of this player"
+                                    Visibility="{Binding IsPlayersMode, Converter={StaticResource Visible}}"/>
+                            <Button Style="{StaticResource SmallButton}" Content="Refresh" Command="{Binding Editor.RefreshCommand}" ToolTip="Re-read every value from the game (F5)"/>
+                            <Button Style="{StaticResource SmallButton}" Content="Revert changes" Command="{Binding Editor.RevertCommand}"
+                                    ToolTip="Put back the exact values this person had when you first opened them"/>
                         </WrapPanel>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <ContentControl Content="{Binding Editor}"/>
-                        </ScrollViewer>
+                        <ContentControl Content="{Binding Editor}" Focusable="False"/>
                     </DockPanel>
                 </Grid>
             </Border>

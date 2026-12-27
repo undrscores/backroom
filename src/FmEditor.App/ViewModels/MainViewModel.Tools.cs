@@ -275,17 +275,17 @@ public sealed partial class MainViewModel
 
     public void RefreshEditor() => OnModeChanged(Mode);
 
-    // ---- Folding panels --------------------------------------------------------------------------
+    // ---- The editor's pages -----------------------------------------------------------------------
 
-    public bool NumbersOpen { get => IsOpen("numbers"); set => SetOpen("numbers", value); }
-    public bool ContractOpen { get => IsOpen("contract"); set => SetOpen("contract", value); }
-    public bool PersonalityOpen { get => IsOpen("personality"); set => SetOpen("personality", value); }
-
-    private bool IsOpen(string panel) => !Settings.CollapsedPanels.Contains(panel);
-
-    private void SetOpen(string panel, bool open)
+    /// <summary>The page shown for players and staff. It stays the same from person to person, and between runs.</summary>
+    public EditorPage EditorPage
     {
-        if (open) Settings.CollapsedPanels.Remove(panel);
-        else Settings.CollapsedPanels.Add(panel);
+        get => Settings.EditorPage;
+        set
+        {
+            if (Settings.EditorPage == value) return;
+            Settings.EditorPage = value;
+            OnPropertyChanged();
+        }
     }
 }

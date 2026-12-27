@@ -2,6 +2,9 @@ using System.Text.Json;
 
 namespace FmEditor.Game;
 
+/// <summary>The pages of the player and staff editor. Numbers is ability for players and reputation for staff.</summary>
+public enum EditorPage { Attributes, Numbers, Contract, Personality }
+
 /// <summary>What the editor remembers between runs.</summary>
 public sealed class UserSettings
 {
@@ -38,7 +41,8 @@ public sealed class UserSettings
     public double ListWidth { get; set; }
     /// <summary>"List:Header" of columns the user switched off.</summary>
     public HashSet<string> HiddenColumns { get; set; } = [];
-    public HashSet<string> CollapsedPanels { get; set; } = [];
+    /// <summary>Which page of the player and staff editor was open.</summary>
+    public EditorPage EditorPage { get; set; }
     /// <summary>Attribute filters as "Name:minimum".</summary>
     public List<string> AttributeFilters { get; set; } = [];
 
@@ -94,7 +98,7 @@ public sealed class UserSettings
         Filters ??= [];
         Sorting ??= [];
         HiddenColumns ??= [];
-        CollapsedPanels ??= [];
+        if (!Enum.IsDefined(EditorPage)) EditorPage = EditorPage.Attributes;
         AttributeFilters ??= [];
         Presets = (Presets ?? []).ToDictionary(
             entry => entry.Key,

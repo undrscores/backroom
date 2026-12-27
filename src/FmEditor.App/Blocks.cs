@@ -101,3 +101,47 @@ public static class Section
     public static int GetKind(DependencyObject o) => (int)o.GetValue(KindProperty);
     public static void SetKind(DependencyObject o, int value) => o.SetValue(KindProperty, value);
 }
+
+/// <summary>Sends a scroll area back to the top whenever the bound value changes, such as when another page is opened.</summary>
+public static class ScrollTop
+{
+    public static readonly DependencyProperty WhenChangedProperty =
+        DependencyProperty.RegisterAttached("WhenChanged", typeof(object), typeof(ScrollTop),
+            new PropertyMetadata(null, (o, _) => (o as ScrollViewer)?.ScrollToTop()));
+
+    public static object? GetWhenChanged(DependencyObject o) => o.GetValue(WhenChangedProperty);
+    public static void SetWhenChanged(DependencyObject o, object? value) => o.SetValue(WhenChangedProperty, value);
+}
+
+/// <summary>Lays rows out in as many equal columns as fit, reading down each column first.</summary>
+public sealed class Columns : Panel
+{
+    private const double Narrowest = 330, Gap = 24;
+
+    private static int CountFor(double width) => double.IsInfinity(width) ? 1 : Math.Max(1, (int)((width + Gap) / (Narrowest + Gap)));
+
+    protected override Size MeasureOverride(Size available)
+    {
+        int columns = CountFor(available.Width);
+        double width = double.IsInfinity(available.Width) ? Narrowest : available.Width;
+        double row = 0;
+        foreach (UIElement child in InternalChildren)
+        {
+            child.Measure(new Size((width - Gap * (columns - 1)) / columns, double.PositiveInfinity));
+            row = Math.Max(row, child.DesiredSize.Height);
+        }
+        return new Size(width, row * Rows(columns));
+    }
+
+    protected override Size ArrangeOverride(Size final)
+    {
+        int columns = CountFor(final.Width), rows = Rows(columns);
+        if (rows == 0) return final;
+        double width = (final.Width - Gap * (columns - 1)) / columns, height = final.Height / rows;
+        for (int i = 0; i < InternalChildren.Count; i++)
+            InternalChildren[i].Arrange(new Rect(i / rows * (width + Gap), i % rows * height, width, height));
+        return final;
+    }
+
+    private int Rows(int columns) => (InternalChildren.Count + columns - 1) / columns;
+}

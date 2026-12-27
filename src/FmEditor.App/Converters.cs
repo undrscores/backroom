@@ -54,3 +54,12 @@ public sealed class ModeEqualsConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture) =>
         value is true && parameter is string name ? Enum.Parse(targetType, name) : Binding.DoNothing;
 }
+
+/// <summary>Shows a page of the editor when it is the one named by ConverterParameter.</summary>
+public sealed class OnPageConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object? parameter, CultureInfo culture) =>
+        value?.ToString() == parameter as string ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
